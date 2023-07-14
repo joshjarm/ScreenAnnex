@@ -1,0 +1,8 @@
+packaging
+tomli
+meson-python
+poetry-core
+async-timeout
+ifaddr
+zeroconf
+dbus-python

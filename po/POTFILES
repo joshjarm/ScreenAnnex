@@ -1,0 +1,6 @@
+data/dev.cuni.MirrorHall.desktop.in
+data/dev.cuni.MirrorHall.appdata.xml.in
+data/dev.cuni.MirrorHall.gschema.xml
+src/main.py
+src/mh_window.py
+src/mh_window.ui

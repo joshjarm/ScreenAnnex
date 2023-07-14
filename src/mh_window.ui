@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <requires lib="Adw" version="1.0"/>
+  <template class="MirrorhallWindow" parent="AdwApplicationWindow">
+    <property name="default-width">600</property>
+    <property name="default-height">300</property>
+    <child>
+      <object class="GtkBox" id="outer_box">
+        <style>
+          <class name="outer-box" />
+        </style>
+        <property name="orientation">vertical</property>
+        <child>
+          <object class="GtkHeaderBar" id="header_bar">
+            <child type="start">
+              <object class="GtkToggleButton" id="switch_role">
+                <property name="label">Turn Into Mirror</property>
+                <property name="vexpand">false</property>
+                <property name="hexpand">false</property>
+                <style>
+                  <class name="suggested-action" />
+                </style>
+              </object>
+            </child>
+
+            <child type="end">
+              <object class="GtkMenuButton">
+                <property name="icon-name">open-menu-symbolic</property>
+                <property name="menu-model">primary_menu</property>
+              </object>
+            </child>
+          </object>
+        </child>
+
+
+        <child>
+          <object class="GtkStack" id="main_view">
+            <style>
+              <class name="main-view" />
+            </style>
+            <property name="transition-type">rotate-left-right</property>
+            <property name="transition-duration">600</property>
+            <child>
+              <object class="GtkStackPage">
+                <property name="name">client_view</property>
+                <property name="child">
+                  <object class="GtkBox" id="client_view">
+                    <property name="orientation">vertical</property>
+                    <child>
+                      <object class="GtkLabel" id="label">
+                        <property name="label">Welcome back</property>
+                        <style>
+                          <class name="title-1"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel" id="sublabel">
+                        <property name="label">If you're lucky, you'll get some nearby displays here</property>
+                        <property name="vexpand">false</property>
+                        <style>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkScrolledWindow" id="scrolledwindow">
+                        <property name="vexpand">true</property>
+                        <property name="hexpand">true</property>
+                        <property name="hscrollbar-policy">automatic</property>
+                        <property name="vscrollbar-policy">never</property>
+                        <property name="margin-top">30</property>
+                        <property name="margin-end">30</property>
+                        <property name="margin-bottom">30</property>
+                        <property name="margin-start">30</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <child>
+                              <object class="GtkBox" id="listbox_devices">
+                                <property name="vexpand">true</property>
+                                <property name="hexpand">true</property>
+                                <property name="orientation">horizontal</property>
+                                <property name="valign">center</property>
+                                <property name="halign">center</property>
+                                <property name="margin-top">30</property>
+                                <property name="margin-end">30</property>
+                                <property name="margin-bottom">30</property>
+                                <property name="margin-start">30</property>
+
+                                <child>
+                                  <object class="MhDeviceItem" id="mh_device_item">
+                                    <!--property name="device_name">PineTab2</property>
+                                    <property name="device_ip">10.11.12.13</property>
+                                    <property name="device_resolution">720p</property>
+                                    <property name="device_icon">video-display</property>
+                                    <property name="device_active">true</property>
+                                    <property name="device_loading">false</property-->
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkSpinner" id="spinner">
+                                <property name="vexpand">false</property>
+                                <property name="hexpand">false</property>
+                                <property name="valign">center</property>
+                                <property name="halign">center</property>
+                                <property name="visible">true</property>
+                                <property name="spinning">true</property>
+                                <property name="tooltip-text">Scanning...</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkStackPage">
+                <property name="name">server_view</property>
+                <property name="child">
+                  <object class="GtkBox" id="server_view">
+                    <property name="valign">center</property>
+                    <property name="halign">center</property>
+                    <property name="vexpand">true</property>
+                    <property name="hexpand">false</property>
+                    <property name="spacing">40</property>
+                    <property name="orientation">vertical</property>
+                    <style>
+                      <class name="server-view"/>
+                    </style>
+
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">You are now a mirror</property>
+                        <property name="hexpand">true</property>
+                        <property name="vexpand">true</property>
+                        <style>
+                          <class name="title-3"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="use-markup">true</property>
+                        <property name="label">Reachable as &lt;b&gt;172.10.0.12, 192.167.111.10, 10.69.69.69&lt;/b&gt;</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="use-markup">true</property>
+                        <property name="label">Resolution set to &lt;b&gt;Native (1080p)&lt;/b&gt;</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">15</property>
+                        <property name="valign">center</property>
+                        <property name="halign">center</property>
+                        <property name="vexpand">true</property>
+                        <property name="hexpand">true</property>
+
+
+                        <!-- <child>
+                          <object class="GtkSpinner">
+                            <property name="spinning">true</property>
+                            <property name="hexpand">false</property>
+                            <property name="vexpand">false</property>
+                          </object>
+                        </child> -->
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">15</property>
+                        <property name="valign">center</property>
+                        <property name="halign">center</property>
+                        <property name="vexpand">true</property>
+                        <property name="hexpand">true</property>
+                        <child>
+                          <object class="GtkDrawingArea" id="video_player">
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="btn_fullscreen">
+                            <property name="label">Go Fullscreen</property>
+                            <property name="hexpand">false</property>
+                            <property name="vexpand">false</property>
+
+                            <style>
+                              <class name="pill"/>
+                            </style>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </property>
+              </object>
+            </child>
+
+
+
+          </object>
+        </child>
+
+
+
+
+      </object>
+    </child>
+  </template>
+  <menu id="primary_menu">
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Set Nickname</attribute>
+        <attribute name="action">app.connect-manually</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Connect Manually</attribute>
+        <attribute name="action">app.connect-manually</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Preferences</attribute>
+        <attribute name="action">app.preferences</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
+        <attribute name="action">win.show-help-overlay</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_About MirrorHall</attribute>
+        <attribute name="action">app.about</attribute>
+      </item>
+    </section>
+  </menu>
+</interface>
