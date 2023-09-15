@@ -1,7 +1,7 @@
 # lib_network.py
 # Generic network functions (mdns, negotiation, etc)
 
-from zeroconf import ServiceBrowser, ServiceListener, Zeroconf, ServiceInfo, ServiceStateChange
+from zeroconf import ServiceBrowser, Zeroconf, ServiceInfo, ServiceStateChange
 import subprocess, random, string, socket
 
 
@@ -114,6 +114,7 @@ class MhNetworkDevice:
                 return "generic"
 
     # Return a list of IP addresses of this device
+    # ! TODO: does not work in flatpak, find alternative
     def get_iface_ips(self) -> list:
         ips = []
         try:
@@ -132,3 +133,12 @@ class MhNetworkDevice:
             print("Failed to get IP addresses")
         return ips
     
+    # TODO: basic negotiation!
+    # GET  /stream -> active session (ports # array) w this ip
+    # GET  /stream/port -> return 200 or 404 based on listening state
+    # POST /stream {port name} -> starts stream on port X and returns code
+    # DEL  /stream {port name} -> removes stream on port X
+    # def start_server(self):
+    #   on random port e.g. 6969, plain HTTP thingy to negotiate port number and trigger bus things
+    # def stop_server(self):
+    #   ...

@@ -20,7 +20,6 @@
 from gi.repository import Adw
 from gi.repository import Gtk
 from .mh_device_item import MhDeviceItem
-from .libmh_network import MhNetworkDeviceData
 
 @Gtk.Template(resource_path='/dev/cuni/MirrorHall/mh_window.ui')
 class MirrorhallWindow(Adw.ApplicationWindow):

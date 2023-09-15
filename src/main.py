@@ -25,7 +25,7 @@ gi.require_version('Adw', '1')
 
 from gi.repository import Gtk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
-from .libmh_network import MhNetworkDeviceData, MhNetworkDevice
+from .libmh_network import MhNetworkDevice
 from .libmh_dbus import DBusStreamer
 
 
@@ -49,7 +49,6 @@ class MirrorhallApplication(Adw.Application):
 
     def _glib_update_device_list(self):
         new_dlist = self.net_device.device_list.values()
-        print(new_dlist)
         if self.props.active_window is not None:
             self.props.active_window.set_device_list( new_dlist )
 
@@ -106,9 +105,14 @@ class MirrorhallApplication(Adw.Application):
 def main(version):
     print("mirrorhall: Loading network backend...")
     net_device = MhNetworkDevice()
+
+    # DEBUG: call all (which to call should depend on role)
     net_device.mdns_start_discover()
+    print(net_device.get_iface_ips())
 
     dbus_device = DBusStreamer(1920, 1080, "localhost", 4269)
+    #dbus_device.start_sink_mode(4269)
+    dbus_device.start_stream()
 
 
     print("mirrorhall: Backend loaded.")
