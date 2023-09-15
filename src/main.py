@@ -44,7 +44,8 @@ class MirrorhallApplication(Adw.Application):
         self.create_action('connect-manually', self.on_connect_manually_action)
 
         # setup glib timeout for device list update - TODO: move to actual parent widget?
-        GLib.timeout_add_seconds(3, self._glib_update_device_list)
+        self._glib_update_device_list()
+        GLib.timeout_add_seconds(2, self._glib_update_device_list)
 
     def _glib_update_device_list(self):
         new_dlist = self.net_device.device_list.values()

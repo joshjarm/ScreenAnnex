@@ -1,11 +1,12 @@
 #!/usr/bin/python3
-# Warning: This is an experimental, demo script! Don't rely on it for anything
-# Credit for base script: https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/1698#note_1023511
+# DBus interface for Mutter screencast
+# TODO: ! STUB ONLY, NEEDS IMPLEMENTATION !
+# TODO: "import dbus" -> use GLib's dbus?
 
 import sys
-import dbus
+#TODO: do via glib? import dbus
 from gi.repository import GLib
-from dbus.mainloop.glib import DBusGMainLoop
+#from dbus.mainloop.glib import DBusGMainLoop
 
 import gi
 gi.require_version('Gst', '1.0')
@@ -22,27 +23,19 @@ class DBusStreamer:
         self.height = height
         self.host = host
         self.port = port
-        
+
         Gst.init(None)
 
-        DBusGMainLoop(set_as_default=True)
+        #TODO DBusGMainLoop(set_as_default=True)
         self.loop = GLib.MainLoop()
 
-        self.bus = dbus.SessionBus()
+        #TODO self.bus = dbus.SessionBus()
 
-        self.screen_cast = self.bus.get_object(self.SCREENCAST_IFACE,
-                                    '/org/gnome/Mutter/ScreenCast')
-        self.session_path = self.screen_cast.CreateSession([], dbus_interface=self.SCREENCAST_IFACE)
+        #TODO self.screen_cast = self.bus.get_object(self.SCREENCAST_IFACE,
+        #                            '/org/gnome/Mutter/ScreenCast')
+        #TODO self.session_path = self.screen_cast.CreateSession([], dbus_interface=self.SCREENCAST_IFACE)
         #print("session path: %s"%session_path)
-        self.session = self.bus.get_object(self.SCREENCAST_IFACE, self.session_path)
-
-
-        # to receive:
-        print("========== To receive on host %s: ========== \n"%(host))
-        print("$ DISPLAY=:%d gst-launch-1.0 udpsrc port=%d caps=\"application/x-rtp, media=(string)video, clock-rate=(int)90000, encoding-name=(string)H264\" ! rtph264depay ! avdec_h264 ! videoconvert ! autovideosink sync=false\n"%(0, port))
-        input("========== First, start the above command on the receiver's side. Then press Enter to launch the stream from this host... ========== ")
-
-        print("\nTip: To launch more virtual screens, you can run other instances of this script")
+        #TODO self.session = self.bus.get_object(self.SCREENCAST_IFACE, self.session_path)
 
     def start_stream(self):
 
@@ -92,4 +85,29 @@ class DBusStreamer:
         except KeyboardInterrupt:
             print("interrupted")
             terminate()
+
+    def stop_stream(self):
+        self.session.Stop(dbus_interface=self.SCREENCAST_SESSION_IFACE)
+        self.loop.quit()
+        print("stream stopped")
+
+    # ! TODO below - all sink mode stuff !
+
+    def start_sink_mode(self, port: int):
+        self.pipeline = Gst.parse_launch('udpsrc port=%d caps=\"application/x-rtp, media=(string)video, clock-rate=(int)90000, encoding-name=(string)H264\" ! rtph264depay ! avdec_h264 ! videoconvert ! gtksink'%(port))
+        self.pipeline.set_state(Gst.State.PLAYING)
+        self.pipeline.get_bus().connect('message', self.on_message)
+        print("sink mode started")
+
+    def stop_sink_mode(self):
+        self.pipeline.send_event(Gst.Event.new_eos())
+        self.pipeline.set_state(Gst.State.NULL)
+        print("sink mode stopped")
+
+    def on_message(bus, message):
+        type = message.type
+        print("message received of type %s"%type)
+        if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
+            print("DEBUG: terminating pipeline")
+
     

@@ -1,30 +1,3 @@
-# impl MhDeviceItem {
-#     pub fn set_device_name(&self, name: &str) {
-#         let self_ = imp::MhDeviceItem::from_obj(self);
-#         self_.device_name.set_text(name);
-#     }
-#     pub fn set_device_info(&self, info: &str) {
-#         let self_ = imp::MhDeviceItem::from_obj(self);
-#         self_.device_info.set_text(info);
-#     }
-#     pub fn set_device_icon(&self, icon: &str) {
-#         let self_ = imp::MhDeviceItem::from_obj(self);
-#         self_.device_icon.set_from_icon_name(Some(icon));
-#     }
-#     pub fn set_active(&self, active: bool) {
-#         let self_ = imp::MhDeviceItem::from_obj(self);
-#         //self_.checkbox.set_active(active);
-#     }
-
-#     pub fn set_spinning(&self, spinning: bool) {
-#         let self_ = imp::MhDeviceItem::from_obj(self);
-#         self_.spinner.set_visible(spinning);
-#         //self_.checkbox.set_visible(!spinning);
-#     }
-# }
-
-
-
 # mh_device_item.py
 #
 # Copyright 2023 Raffaele T.

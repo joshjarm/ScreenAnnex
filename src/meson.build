@@ -32,7 +32,6 @@ mirrorhall_sources = [
   'mh_device_item.py',
   'mh_window.py',
   'libmh_network.py',
-  'libmh_gst.py',
   'libmh_dbus.py',
 ]
 

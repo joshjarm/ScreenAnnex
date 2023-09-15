@@ -1,102 +1,6 @@
-# use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
-# use std::net::{TcpListener, TcpStream};
-# use std::io::{BufRead, BufReader, Write};
-# use std::fs;
-# use std::collections::HashMap;
-# use std::sync::{Arc, Mutex};
-
-
-
-#     /* Announce this device on Avahi */
-#     pub fn avahi_start_announce(&mut self) {
-#         println!("Announcing service on Avahi as _mirrorhall._tcp.local.");
-#         // Create a daemon
-#         let mdns = ServiceDaemon::new().expect("Failed to create daemon");
-
-#         // Create a service info.
-#         let service_type = "_mirrorhall._tcp.local.";
-#         let device_name = MhNetworkDevice::get_hostname();
-#         let host_ipv4 = "192.168.1.15";
-#         let host_name = "192.168.1.15.local.";
-#         let port = 5200;
-
-#         let device_resolutions = [ [1920, 1080], [1280, 720], [640, 480] ];
-#         //let device_resolutions_str = "1920x1080,1280x720,640x480";
-#         let device_resolutions_str = device_resolutions
-#                                                 .iter()
-#                                                 .map(|res| 
-#                                                         format!("{}x{}", res[0], res[1])
-#                                                     )
-#                                                 .collect::<Vec<String>>()
-#                                                 .join(",");
-
-#         let device_icon = if ( device_resolutions[0][0] > device_resolutions[0][1] ) {
-#             "computer"
-#         } else {
-#             "phone"
-#         };
-#         let properties: [(&str, &str); 5] = [
-#             ("mh_device_name", &device_name),
-#             ("mh_device_hostname", self.instance_name.as_str()),
-#             ("mh_device_resolutions", device_resolutions_str.as_str()),
-#             ("mh_device_icon", device_icon),
-#             ("mh_device_supported_codecs", "supported_codecs")
-#         ];
-
-#         let my_service = ServiceInfo::new(
-#             service_type,
-#             self.instance_name.as_str(),
-#             host_name,
-#             host_ipv4,
-#             port,
-#             &properties[..],
-#         ).unwrap();
-
-#         // Register with the daemon, which publishes the service.
-#         let _service = mdns.register(my_service).expect("Failed to register service");
-        
-
-#     }
-
-#     /* Start local web server on this device */
-#     pub fn server_start() {
-#         let handle_connection = |mut stream: TcpStream| {
-#             let buf_reader = BufReader::new(&mut stream);
-#             let _http_request: Vec<_> = buf_reader
-#                 .lines()
-#                 .map(|result| result.unwrap())
-#                 .take_while(|line| !line.is_empty())
-#                 .collect();
-        
-#             let status_line = "HTTP/1.1 200 OK";
-#             let contents = "You need the MirrorHall app to use this device.\n Device name: {name}\n Device hostname: {hostname}\n Device resolutions: {resolutions}\n Device icon: {icon}\n Device supported codecs: {supported_codecs}";
-
-#             let length = contents.len();
-        
-#             let response =
-#                 format!("{status_line}\r\nContent-Length: {length}\r\n\r\n{contents}");
-        
-#             stream.write_all(response.as_bytes()).unwrap();
-#         };
-#         // TODO: move this to the thread
-#         let listener = TcpListener::bind("127.0.0.1:7878").unwrap();
-
-#         for stream in listener.incoming() {
-#             let stream = stream.unwrap();
-
-#             println!("Connection established!");
-#             handle_connection(stream);
-#         }
-#     }
-
-#     /* Stop local web server on this device */
-#     pub fn server_stop() {
-#         // TODO
-#     }
-
-
 # lib_network.py
-# Generic network functions
+# Generic network functions (mdns, negotiation, etc)
+
 from zeroconf import ServiceBrowser, ServiceListener, Zeroconf, ServiceInfo, ServiceStateChange
 import subprocess, random, string, socket
 
@@ -132,7 +36,7 @@ class MhNetworkDevice:
         self.browser = ServiceBrowser(self.zeroconf, "_mirrorhall._tcp.local.", handlers=[self.on_service_state_change])
     
     def mdns_stop_discover(self):
-        self.browser.cancel()
+        pass#self.browser.cancel()
         #DEBUG, uncomment self.device_list = {}
 
     def on_service_state_change(self, zeroconf, service_type, name, state_change):

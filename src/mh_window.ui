@@ -3,6 +3,7 @@
   <requires lib="gtk" version="4.0"/>
   <requires lib="Adw" version="1.0"/>
   <template class="MirrorhallWindow" parent="AdwApplicationWindow">
+    <property name="title">MirrorHall</property>
     <property name="default-width">600</property>
     <property name="default-height">300</property>
     <child>
@@ -102,7 +103,7 @@
                             </child>
                             <child>
                               <object class="GtkSpinner" id="spinner">
-                                <property name="vexpand">false</property>
+                                <property name="vexpand">true</property>
                                 <property name="hexpand">false</property>
                                 <property name="valign">center</property>
                                 <property name="halign">center</property>
