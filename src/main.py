@@ -106,7 +106,7 @@ class MirrorhallApplication(Adw.Application):
 def main(version):
     print("mirrorhall: Loading network backend...")
     net_device = MhNetworkDevice()
-    dbus_device = DBusStreamer(1920, 1080)
+    dbus_device = DBusStreamer()
     # DEBUG: call all (which to call should depend on role)
     net_device.mdns_start_discover()
     print(net_device.get_iface_ips())
@@ -115,3 +115,4 @@ def main(version):
     # net_device.mdns_start_announce()
     app = MirrorhallApplication(net_device, dbus_device)
     return app.run(sys.argv)
+

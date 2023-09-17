@@ -179,7 +179,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         name = item._device_name
         if item.get_active():
             self.net_device.sink_connect(name)
-            self.dbus_device.start_stream("127.0.0.1",6969)
+            self.dbus_device.start_stream("127.0.0.1", 6969, 480, 800)
         else:
             self.net_device.sink_disconnect(name)
             self.dbus_device.stop_stream()

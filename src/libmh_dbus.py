@@ -17,37 +17,65 @@ class DBusStreamer:
     pipeline_sink = None
     session = None
 
-    def __init__(self, width: int, height: int) -> None:
-        self.width = width
-        self.height = height
+    def __init__(self) -> None:
 
         Gst.init(None)
         Gst.init_check(None)
+        GLib.threads_init()
 
 
     # Start stream
     # Return { id : pipeline }
-    def start_stream(self, host, port):
+    def start_stream(self, host, port, virtual_width, virtual_height):
+        def drain_pipeline():
+            print("pipeline: " + str(self.pipeline))
+            if self.pipeline is not None:
+                print("draining pipeline")
+                self.pipeline.send_event(Gst.Event.new_eos())
+                self.pipeline.set_state(Gst.State.NULL)
+
+        def on_pipewire_stream_added(sender, sender_object, signal, params):
+            def on_message(bus, message):
+                type = message.type
+                print("message pipeline: " + str(self.pipeline))
+                if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
+                    drain_pipeline()
+                    print("stopping")
+                    self.stop_stream()
+
+            print("pipewire stream added")
+            # sender id -> sender_object.
+            self.pipeline = Gst.parse_launch('pipewiresrc path=%s ! %s videoconvert ! x264enc tune=zerolatency bitrate=5000 speed-preset=superfast ! rtph264pay ! udpsink host=%s port=%d'%(
+                sender_object, format_element, host, port))
+            self.pipeline.set_state(Gst.State.PLAYING)
+            self.pipeline.get_bus().connect('message', on_message)
+
         #DBusGMainLoop(set_as_default=True) -> TODO: what to replace with?
 
         # self.screen_cast = self.bus.get_object(self.SCREENCAST_IFACE,
         #                             '/org/gnome/Mutter/ScreenCast')
+
         self.screen_cast = Gio.DBusProxy.new_for_bus_sync(
             Gio.BusType.SESSION,
-            Gio.DBusProxyFlags.NONE,
+            Gio.DBusProxyFlags.DO_NOT_AUTO_START,
             None,
             "org.gnome.Mutter.ScreenCast",
             "/org/gnome/Mutter/ScreenCast",
             "org.gnome.Mutter.ScreenCast",
             None)
         # self.session_path = self.screen_cast.CreateSession([], dbus_interface=self.SCREENCAST_IFACE)
-        args = GLib.Variant("(a{sv})", ({},))
-        self.session_path = self.screen_cast.call_sync("CreateSession", args, Gio.DBusCallFlags.NONE, -1, None)
+        self.session_path = self.screen_cast.call_sync(
+            "CreateSession",
+            GLib.Variant("(a{sv})",
+            ({},)),
+            Gio.DBusCallFlags.NONE,
+            -1,
+            None)
         print("session path: %s"%self.session_path.get_data_as_bytes().get_data().decode("utf-8"))
         # self.session = self.bus.get_object(self.SCREENCAST_IFACE, self.session_path)
         self.session = Gio.DBusProxy.new_for_bus_sync(
             Gio.BusType.SESSION,
-            Gio.DBusProxyFlags.NONE,
+            Gio.DBusProxyFlags.DO_NOT_AUTO_START,
             None,
             "org.gnome.Mutter.ScreenCast",
             self.session_path.get_data_as_bytes().get_data().decode("utf-8"),
@@ -58,44 +86,25 @@ class DBusStreamer:
             GLib.Variant("(a{sv})", ({"is-platform": GLib.Variant("b", True), "cursor-mode": GLib.Variant("u", 1)},)),
             Gio.DBusCallFlags.NONE, -1, None)
         print("stream path: %s"%stream_path.get_data_as_bytes().get_data().decode("utf-8"))
-        format_element = "video/x-raw,max-framerate=60/1,width=%d,height=%d !"%(self.width, self.height)
+        format_element = "video/x-raw,max-framerate=60/1,width=%d,height=%d !"%(virtual_width, virtual_height)
 
         # stream = self.bus.get_object("org.gnome.Mutter.ScreenCast", stream_path)
         stream = Gio.DBusProxy.new_for_bus_sync(
             Gio.BusType.SESSION,
-            Gio.DBusProxyFlags.NONE,
+            Gio.DBusProxyFlags.DO_NOT_AUTO_START,
             None,
             "org.gnome.Mutter.ScreenCast",
             stream_path.get_data_as_bytes().get_data().decode("utf-8"),
             "org.gnome.Mutter.ScreenCast.Session",
             None)
 
-        def terminate():
-            print("pipeline: " + str(self.pipeline))
-            if self.pipeline is not None:
-                print("draining pipeline")
-                self.pipeline.send_event(Gst.Event.new_eos())
-                self.pipeline.set_state(Gst.State.NULL)
-            print("stopping")
-            self.stop_stream()
-
-        def on_message(bus, message):
-            type = message.type
-            print("message pipeline: " + str(self.pipeline))
-            if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
-                terminate()
-
-        def on_pipewire_stream_added(sender, sender_object, iface, signal, params):
-            print("pipewire stream added")
-            self.pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! x264enc tune=zerolatency bitrate=5000 speed-preset=superfast ! rtph264pay ! udpsink host=%s port=%d'%(
-                node_id, format_element, host, port))
-            self.pipeline.set_state(Gst.State.PLAYING)
-            self.pipeline.get_bus().connect('message', on_message)
+        self.pipeline_stream = None
 
 
         # TODO: why is this never triggered?
-        # ^---  need to reimplement this correctly -> stream.connect_to_signal("PipeWireStreamAdded", on_pipewire_stream_added)
-        stream.connect("g-signal", on_pipewire_stream_added) # ??
+        # ^---  originally stream.connect_to_signal("PipeWireStreamAdded", on_pipewire_stream_added)
+        stream.connect('g-signal', on_pipewire_stream_added) # TODO: must be filtered as g-signal::PipeWireStreamAdded
+        # DEBUG: stream.emit('g-signal', "a", "a", None)
         self.session.call_sync("Start", None, Gio.DBusCallFlags.NONE, -1, None)
 
         print('\n========== ⚠️  Now streaming to %s:%d. To interrupt, close this script or press Ctrl+C. ⚠️  =========='%(host, port))
@@ -103,9 +112,9 @@ class DBusStreamer:
     def stop_stream(self):
         try:
             self.session.Stop()
-            print("stream stopped")
+            print("stream: stopped")
         except:
-            print("can't stop session (probably dead or never started)")
+            print("stream: can't stop (probably dead or never started)")
 
     # ! TODO below - all sink mode stuff !
     # TODO: use avdec_x264 instead of openh264dec?
