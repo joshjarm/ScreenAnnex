@@ -10,6 +10,7 @@ class MhNetworkDeviceData:
         self.name = name
         self.hostname = hostname
         self.ipaddr = ipaddr
+        self.sink_port = 6969
         self.resolutions = resolutions
         self.icon = icon
         self.supported_codecs = supported_codecs
@@ -51,7 +52,7 @@ class MhNetworkDevice:
                         hostname = info.server
                         ipaddr = info.addresses[0]
                         resolutions = props[b"mh_device_resolutions"].decode("utf-8").split(",")
-                        icon = props[b"mh_device_icon"].decode("utf-8")
+                        icon = props[b"mh_device_icon"].decode("utf-8") if b"mh_device_icon" in props else "computer"
                         supported_codecs = props[b"mh_device_supported_codecs"].decode("utf-8").split(",")
                         new_device = MhNetworkDeviceData(name, hostname, ipaddr, resolutions, icon, supported_codecs)
                         print("Resolved a new service: " + name)
@@ -82,7 +83,7 @@ class MhNetworkDevice:
                 "mh_device_name": self.data.name,
                 "mh_device_hostname": self.data.hostname,
                 "mh_device_resolutions": ",".join(self.data.resolutions),
-                "mh_device_icon": self.data.icon,
+                "mh_devicstreame_icon": self.data.icon,
                 "mh_device_supported_codecs": ",".join(self.data.supported_codecs),
             },
         )
@@ -114,7 +115,7 @@ class MhNetworkDevice:
                 return "generic"
 
     # Return a list of IP addresses of this device
-    # ! TODO: does not work in flatpak, find alternative
+    # ! TODO: does not even work in flatpak, find better implemented alternative
     def get_iface_ips(self) -> list:
         ips = []
         try:
@@ -134,11 +135,31 @@ class MhNetworkDevice:
         return ips
     
     # TODO: basic negotiation!
-    # GET  /stream -> active session (ports # array) w this ip
-    # GET  /stream/port -> return 200 or 404 based on listening state
-    # POST /stream {port name} -> starts stream on port X and returns code
-    # DEL  /stream {port name} -> removes stream on port X
-    # def start_server(self):
     #   on random port e.g. 6969, plain HTTP thingy to negotiate port number and trigger bus things
-    # def stop_server(self):
+    def http_start_server(self):
+        self.server = None#...
+        self.event_queue = []
+
+        def handle_connection(e):
+            pass
+            # GET  /stream -> active session (ports # array) w this ip
+            # GET  /stream/port -> return 200 or 404 based on listening state
+            # POST /stream {port name} -> starts stream on port X and returns code
+            # DEL  /stream {port name} -> removes stream on port X
+
+        # TODO: http.server?
+    def http_stop_server(self):
+        # ... stop etc?
+        self.server = None
+        self.event_queue = None
     #   ...
+
+
+
+    def sink_connect(self, sink_name):
+        print("TODO: negotiate connection with ",sink_name)
+        pass
+
+    def sink_disconnect(self, sink_name):
+        print("TODO: report disconnection with ",sink_name)
+        pass

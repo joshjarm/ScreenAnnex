@@ -32,11 +32,12 @@ from .libmh_dbus import DBusStreamer
 class MirrorhallApplication(Adw.Application):
     """The main application singleton class."""
 
-    def __init__(self, net_device: MhNetworkDevice):
+    def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer):
         super().__init__(application_id='dev.cuni.MirrorHall',
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
         self.net_device = net_device
+        self.dbus_device = dbus_device
         self.create_action('quit', lambda *_: self.quit(), ['<primary>q'])
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
@@ -45,7 +46,7 @@ class MirrorhallApplication(Adw.Application):
 
         # setup glib timeout for device list update - TODO: move to actual parent widget?
         self._glib_update_device_list()
-        GLib.timeout_add_seconds(2, self._glib_update_device_list)
+        GLib.timeout_add_seconds(10, self._glib_update_device_list)
 
     def _glib_update_device_list(self):
         new_dlist = self.net_device.device_list.values()
@@ -60,7 +61,7 @@ class MirrorhallApplication(Adw.Application):
         """
         win = self.props.active_window
         if not win:
-            win = MirrorhallWindow(net_device=self.net_device, application=self)
+            win = MirrorhallWindow(net_device=self.net_device, dbus_device=self.dbus_device, application=self)
         win.present()
 
     def on_about_action(self, widget, _):
@@ -105,17 +106,12 @@ class MirrorhallApplication(Adw.Application):
 def main(version):
     print("mirrorhall: Loading network backend...")
     net_device = MhNetworkDevice()
-
+    dbus_device = DBusStreamer(1920, 1080)
     # DEBUG: call all (which to call should depend on role)
     net_device.mdns_start_discover()
     print(net_device.get_iface_ips())
 
-    dbus_device = DBusStreamer(1920, 1080, "localhost", 4269)
-    #dbus_device.start_sink_mode(4269)
-    dbus_device.start_stream()
-
-
     print("mirrorhall: Backend loaded.")
     # net_device.mdns_start_announce()
-    app = MirrorhallApplication(net_device)
+    app = MirrorhallApplication(net_device, dbus_device)
     return app.run(sys.argv)

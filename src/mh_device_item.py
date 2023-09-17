@@ -26,14 +26,16 @@ class MhDeviceItem(Gtk.ToggleButton):
 
     device_name = Gtk.Template.Child()
     _device_name = None
-    device_info = Gtk.Template.Child()
-    _device_info = None
+    device_info_1 = Gtk.Template.Child()
+    _device_info_1 = None
+    device_info_2 = Gtk.Template.Child()
+    _device_info_2 = None
     device_icon = Gtk.Template.Child()
     _device_icon = None
     spinner = Gtk.Template.Child()
 
     def __init__(self, **kwargs):
-        # add properties : device_name, device_role, device_info
+        # add properties : device_name, device_role, device_info_1
         super().__init__(**kwargs)
         self.set_active(False)
         self.set_spinning(False)
@@ -46,9 +48,12 @@ class MhDeviceItem(Gtk.ToggleButton):
         self.device_name.set_text(name)
         self._device_name = name
 
-    def set_device_info(self, info: str):
-        self.device_info.set_text(info)
-        self._device_info = info
+    def set_device_info_1(self, info: str):
+        self.device_info_1.set_text(info)
+        self._device_info_1 = info
+    def set_device_info_2(self, info: str):
+        self.device_info_2.set_text(info)
+        self._device_info_2 = info
 
     def set_device_icon(self, icon: str):
         self.device_icon.set_from_icon_name(icon)

@@ -141,7 +141,7 @@
                         <property name="hexpand">true</property>
                         <property name="vexpand">true</property>
                         <style>
-                          <class name="title-3"/>
+                          <class name="title-1"/>
                         </style>
                       </object>
                     </child>
@@ -149,12 +149,6 @@
                       <object class="GtkLabel">
                         <property name="use-markup">true</property>
                         <property name="label">Reachable as &lt;b&gt;172.10.0.12, 192.167.111.10, 10.69.69.69&lt;/b&gt;</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="use-markup">true</property>
-                        <property name="label">Resolution set to &lt;b&gt;Native (1080p)&lt;/b&gt;</property>
                       </object>
                     </child>
                     <child>

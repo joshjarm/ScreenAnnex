@@ -20,6 +20,8 @@
 from gi.repository import Adw
 from gi.repository import Gtk
 from .mh_device_item import MhDeviceItem
+from .libmh_network import MhNetworkDevice, MhNetworkDeviceData
+from .libmh_dbus import DBusStreamer, GstWidget
 
 @Gtk.Template(resource_path='/dev/cuni/MirrorHall/mh_window.ui')
 class MirrorhallWindow(Adw.ApplicationWindow):
@@ -38,10 +40,11 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     listbox_devices = Gtk.Template.Child()
     mh_device_item = Gtk.Template.Child()
 
-    def __init__(self, net_device, **kwargs):
+    def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer, **kwargs):
         super().__init__(**kwargs)
 
         self.net_device = net_device
+        self.dbus_device = dbus_device
 
         self.setup_callbacks()
         self.setup_video_player(None)
@@ -51,34 +54,34 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.btn_fullscreen.connect("clicked", self.btn_fullscreen_cb)
 
         # DEBUG lol
-        # devices = [
-        #     MhNetworkDeviceData(
-        #         name="Librem 5",
-        #         hostname="gollum",
-        #         ipaddr="1.1.2.2",
-        #         resolutions=["720p"],
-        #         icon="phone",
-        #         supported_codecs=["h264", "vp8"],
-        #     ),
-        #     MhNetworkDeviceData(
-        #         name="Dell XPS 13",
-        #         hostname="aragorn",
-        #         ipaddr="233.233.233.1",
-        #         resolutions=["1080p", "720p"],
-        #         icon="computer",
-        #         supported_codecs=["h264", "vp8"],
-        #     ),
-        #     MhNetworkDeviceData(
-        #         name="PineTab2",
-        #         hostname="pine",
-        #         ipaddr="",
-        #         resolutions=["720p"],
-        #         icon="tablet",
-        #         supported_codecs=["h264", "vp8"],
-        #     ),
-        # ]
-        # self.set_device_list(devices)
-        self.set_device_list([])
+        devices = [
+            MhNetworkDeviceData(
+                name="Librem 5",
+                hostname="gollum-aQN1._mirrorhall._tcp.local",
+                ipaddr="1.1.2.2",
+                resolutions=["720p"],
+                icon="phone",
+                supported_codecs=["h264", "vp8"],
+            ),
+            MhNetworkDeviceData(
+                name="Dell XPS 13",
+                hostname="aragorn-t3St._mirrorhall._tcp.local",
+                ipaddr="233.233.233.1",
+                resolutions=["1080p", "720p"],
+                icon="computer",
+                supported_codecs=["h264", "vp8"],
+            ),
+            MhNetworkDeviceData(
+                name="PineTab2",
+                hostname="pine-dEM0._mirrorhall._tcp.local",
+                ipaddr="",
+                resolutions=["720p"],
+                icon="tablet",
+                supported_codecs=["h264", "vp8"],
+            ),
+        ]
+        self.set_device_list(devices)
+        #DEBUG, should be: self.set_device_list([])
 
     # Bind GtkVideoPlayer to the pipeline
     def setup_video_player(self, pipeline=None):
@@ -100,6 +103,10 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             # TODO - call asynchroneously!!
             self.net_device.mdns_start_announce()
             self.net_device.mdns_stop_discover()
+            self.net_device.http_start_server()
+            self.dbus_device.stop_stream() #debug!
+            self.dbus_device.start_sink_mode(6969)
+
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
             # add fancy animation to outer box
@@ -108,6 +115,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             print("Switching role to client - stop announcing mDNS")
             self.net_device.mdns_stop_announce()
             self.net_device.mdns_start_discover()
+            self.net_device.http_stop_server()
+            self.dbus_device.stop_sink_mode()
+
             self.main_view.set_visible_child_name("client_view")
             self.switch_role.set_label("Turn Into a Mirror")
 
@@ -130,10 +140,11 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             item = MhDeviceItem()
             item.set_device_name(device.name)
             item.set_device_icon(device.icon)
-            item.set_device_info("{}".format(device.resolutions[0]))
+            item.set_device_info_1("{}".format(device.resolutions[0]))
+            #item.set_device_info_2("{}:{}".format(device.hostname, device.sink_port))
             item.set_spinning(False)
             item.set_active(False)
-            item.connect("clicked", lambda item: print("Turned {} {}".format(item._device_name, "on" if item.get_active() else "off")))
+            item.connect("clicked", self.handle_toggle)
             self.listbox_devices.append(item)
 
     def add_device(self, device):
@@ -148,7 +159,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         item = MhDeviceItem()
         item.set_device_name(name)
         item.set_device_icon(icon)
-        item.set_device_info("{} ({}), {}".format(ip, connection, resolution))
+        item.set_device_info_1("{} ({}), {}".format(ip, connection, resolution))
         item.set_spinning(is_loading)
         item.set_active(is_connected)
         self.listbox_devices.append(item)
@@ -161,6 +172,19 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         # remove all existing items
         while self.listbox_devices.get_first_child():
             self.listbox_devices.remove(self.listbox_devices.get_first_child())
+
+    def handle_toggle(self, item):
+        print("Turned {} {}".format(item._device_name, "on" if item.get_active() else "off"))
+
+        name = item._device_name
+        if item.get_active():
+            self.net_device.sink_connect(name)
+            self.dbus_device.start_stream("127.0.0.1",6969)
+        else:
+            self.net_device.sink_disconnect(name)
+            self.dbus_device.stop_stream()
+
+
 
     def connect_manually(self):
         print("Connecting manually")

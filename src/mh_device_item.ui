@@ -38,15 +38,34 @@
             <property name="homogeneous">true</property>
             <child>
               <object class="GtkLabel" id="device_name">
-                <property name="label">[name]</property>
+                <property name="label">[name]</property>"
                 <style>
                   <class name="title-4"/>
                 </style>
               </object>
             </child>
             <child>
-              <object class="GtkLabel" id="device_info">
+              <object class="GtkLabel" id="device_info_1">
                 <property name="label">[address]</property>
+                <property name="ellipsize">PANGO_ELLIPSIZE_END</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <attributes>
+                  <attribute name="weight" value="PANGO_WEIGHT_NORMAL"/>
+                </attributes>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="device_info_2">
+                <property name="label"></property>
+                <property name="ellipsize">PANGO_ELLIPSIZE_END</property>
+                <style>
+                  <class name="dim-label"/>
+                </style>
+                <attributes>
+                  <attribute name="weight" value="PANGO_WEIGHT_NORMAL"/>
+                </attributes>
               </object>
             </child>
           </object>
