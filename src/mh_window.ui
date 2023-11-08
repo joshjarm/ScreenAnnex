@@ -4,12 +4,12 @@
   <requires lib="Adw" version="1.0"/>
   <template class="MirrorhallWindow" parent="AdwApplicationWindow">
     <property name="title">MirrorHall</property>
-    <property name="default-width">600</property>
-    <property name="default-height">300</property>
+    <property name="default-width">500</property>
+    <property name="default-height">500</property>
     <child>
       <object class="GtkBox" id="outer_box">
         <style>
-          <class name="outer-box" />
+          <class name="outer-box"/>
         </style>
         <property name="orientation">vertical</property>
         <child>
@@ -20,7 +20,7 @@
                 <property name="vexpand">false</property>
                 <property name="hexpand">false</property>
                 <style>
-                  <class name="suggested-action" />
+                  <class name="suggested-action"/>
                 </style>
               </object>
             </child>
@@ -38,7 +38,7 @@
         <child>
           <object class="GtkStack" id="main_view">
             <style>
-              <class name="main-view" />
+              <class name="main-view"/>
             </style>
             <property name="transition-type">rotate-left-right</property>
             <property name="transition-duration">600</property>
@@ -142,6 +142,7 @@
                         <property name="vexpand">true</property>
                         <style>
                           <class name="title-1"/>
+                          <class name="white-text"/>
                         </style>
                       </object>
                     </child>
@@ -149,6 +150,9 @@
                       <object class="GtkLabel">
                         <property name="use-markup">true</property>
                         <property name="label">Reachable as &lt;b&gt;172.10.0.12, 192.167.111.10, 10.69.69.69&lt;/b&gt;</property>
+                        <style>
+                          <class name="white-text"/>
+                        </style>
                       </object>
                     </child>
                     <child>
@@ -192,6 +196,7 @@
 
                             <style>
                               <class name="pill"/>
+                              <class name="white-text"/>
                             </style>
                           </object>
                         </child>
@@ -215,18 +220,48 @@
   </template>
   <menu id="primary_menu">
     <section>
-      <item>
+     <submenu>
+      <attribute name="label" translatable="yes">_Set Codec</attribute>
+        <section>
+          <item>
+            <attribute name="label" translatable="yes">H264</attribute>
+            <attribute name="action">app.set-codec('H264')</attribute>
+          </item>
+          <item>
+            <attribute name="label" translatable="yes">VP8</attribute>
+            <attribute name="action">app.set-codec('VP8')</attribute>
+          </item>
+          <item>
+            <attribute name="label" translatable="yes">Raw (bad)</attribute>
+            <attribute name="action">app.set-codec('Raw')</attribute>
+          </item>
+        </section>
+      </submenu>
+      <submenu>
         <attribute name="label" translatable="yes">_Set Nickname</attribute>
-        <attribute name="action">app.connect-manually</attribute>
-      </item>
+        <section>
+          <item>
+            <attribute name="label" translatable="yes">_aragorn</attribute>
+            <attribute name="action">app.set-nickname('aragorn')</attribute>
+          </item>
+          <item>
+            <attribute name="label" translatable="yes">_New</attribute>
+            <attribute name="action">app.set-new-nickname</attribute>
+          </item>
+        </section>
+      </submenu>
+    </section>
+    <section>
       <item>
         <attribute name="label" translatable="yes">_Connect Manually</attribute>
         <attribute name="action">app.connect-manually</attribute>
       </item>
-      <item>
+    </section>
+    <section>
+      <!--item>
         <attribute name="label" translatable="yes">_Preferences</attribute>
         <attribute name="action">app.preferences</attribute>
-      </item>
+      </item-->
       <item>
         <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
         <attribute name="action">win.show-help-overlay</attribute>
@@ -238,3 +273,4 @@
     </section>
   </menu>
 </interface>
+

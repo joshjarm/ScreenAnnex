@@ -16,9 +16,11 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-
-from gi.repository import Adw
-from gi.repository import Gtk
+import gi
+gi.require_version('GstVideo', '1.0')
+gi.require_version('Gst', '1.0')
+gi.require_version('Gtk', '4.0')
+from gi.repository import Adw, Gtk, Gst, GstVideo
 from .mh_device_item import MhDeviceItem
 from .libmh_network import MhNetworkDevice, MhNetworkDeviceData
 from .libmh_dbus import DBusStreamer, GstWidget
@@ -54,38 +56,65 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.btn_fullscreen.connect("clicked", self.btn_fullscreen_cb)
 
         # DEBUG lol
-        devices = [
-            MhNetworkDeviceData(
-                name="Librem 5",
-                hostname="gollum-aQN1._mirrorhall._tcp.local",
-                ipaddr="1.1.2.2",
-                resolutions=["720p"],
-                icon="phone",
-                supported_codecs=["h264", "vp8"],
-            ),
-            MhNetworkDeviceData(
-                name="Dell XPS 13",
-                hostname="aragorn-t3St._mirrorhall._tcp.local",
-                ipaddr="233.233.233.1",
-                resolutions=["1080p", "720p"],
-                icon="computer",
-                supported_codecs=["h264", "vp8"],
-            ),
-            MhNetworkDeviceData(
-                name="PineTab2",
-                hostname="pine-dEM0._mirrorhall._tcp.local",
-                ipaddr="",
-                resolutions=["720p"],
-                icon="tablet",
-                supported_codecs=["h264", "vp8"],
-            ),
-        ]
-        self.set_device_list(devices)
-        #DEBUG, should be: self.set_device_list([])
+        # devices = [
+        #     MhNetworkDeviceData(
+        #         name="Librem 5",
+        #         hostname="gollum-aQN1._mirrorhall._tcp.local",
+        #         ipaddr="1.1.2.2",
+        #         resolutions=["720p"],
+        #         icon="phone",
+        #         supported_codecs=["h264", "vp8"],
+        #     ),
+        #     MhNetworkDeviceData(
+        #         name="Dell XPS 13",
+        #         hostname="aragorn-t3St._mirrorhall._tcp.local",
+        #         ipaddr="233.233.233.1",
+        #         resolutions=["1080p", "720p"],
+        #         icon="computer",
+        #         supported_codecs=["h264", "vp8"],
+        #     ),
+        #     MhNetworkDeviceData(
+        #         name="PineTab2",
+        #         hostname="pine-dEM0._mirrorhall._tcp.local",
+        #         ipaddr="",
+        #         resolutions=["720p"],
+        #         icon="tablet",
+        #         supported_codecs=["h264", "vp8"],
+        #     ),
+        # ]
+        # self.set_device_list(devices)
+        self.set_device_list([])
 
-    # Bind GtkVideoPlayer to the pipeline
+    # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
     def setup_video_player(self, pipeline=None):
-        pass
+        source = Gst.ElementFactory.make("gltestsrc", "source")
+        source.set_property("pattern", 0)
+
+        gtksink = Gst.ElementFactory.make("clappersink", "sink")
+        #TODO?gtksink.set_state(Gst.State.READY)
+
+        pipeline = Gst.Pipeline()
+        pipeline.add(source)
+        #TODO?pipeline.add(gtksink)
+
+        caps = Gst.Caps.new_any()
+        caps.set_value("width", 640)
+        caps.set_value("height", 480)
+        #TODO?source.link_filtered(gtksink, caps)
+        #source.link(gtsink) # if the above isn't correct, and you don't want to set Gst.Caps
+
+        self.picture = Gtk.Picture()
+        #TODO?self.picture.set_paintable(gtksink.props.widget.get_paintable())
+
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.box.append(self.picture)
+
+        self.set_default_size(640, 480)
+        #TODO?self.set_content(self.box)
+
+
+        #TODO?bus = gtksink.get_bus()
+        pipeline.set_state(Gst.State.PLAYING)
 
 
 
@@ -183,38 +212,3 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         else:
             self.net_device.sink_disconnect(name)
             self.dbus_device.stop_stream()
-
-
-
-    def connect_manually(self):
-        print("Connecting manually")
-        # pop up a dialog to enter the IP address of the server as modal on top of the window
-        dialog = Gtk.Dialog()
-        dialog.set_default_response(Gtk.ResponseType.OK)
-        dialog.set_title("Teleport")
-        # use header bar instead of title bar
-        header_bar = Gtk.HeaderBar()
-        # hide the close button
-        header_bar.set_show_close_button(False)
-        #header_bar.set_title("Connect to a Mirror")
-
-        connect_button = Gtk.Button.new_with_label("Connect")
-        connect_button.add_css_class("suggested-action")
-        connect_button.connect("clicked", lambda button: dialog.close())
-        cancel_button = Gtk.Button.new_with_label("Cancel")
-        cancel_button.connect("clicked", lambda button: dialog.close())
-
-        header_bar.pack_start(cancel_button)
-        header_bar.pack_end(connect_button)
-        dialog.set_titlebar(header_bar)
-
-
-
-        content_area = dialog.get_content_area()
-        entry = Gtk.Entry()
-        entry.set_placeholder_text("IP address of the mirror")
-        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=0)
-        container_box.append(entry)
-        content_area.append(container_box)
-
-        dialog.show()

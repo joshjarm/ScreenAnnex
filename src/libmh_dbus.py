@@ -1,9 +1,6 @@
 #!/usr/bin/python3
 # DBus interface for Mutter screencast
-# TODO: ! STUB ONLY, NEEDS IMPLEMENTATION !
 # TODO: "import dbus" -> use GLib's dbus?
-
-#import dbus # ! TODO REPLACE and move all to gi.repository
 
 import gi
 gi.require_version('Gst', '1.0')
@@ -34,7 +31,7 @@ class DBusStreamer:
                 self.pipeline.send_event(Gst.Event.new_eos())
                 self.pipeline.set_state(Gst.State.NULL)
 
-        def on_pipewire_stream_added(sender, sender_object, signal, params):
+        def on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             def on_message(bus, message):
                 type = message.type
                 print("message pipeline: " + str(self.pipeline))
@@ -46,18 +43,13 @@ class DBusStreamer:
             print("pipewire stream added")
             # sender id -> sender_object.
             self.pipeline = Gst.parse_launch('pipewiresrc path=%s ! %s videoconvert ! x264enc tune=zerolatency bitrate=5000 speed-preset=superfast ! rtph264pay ! udpsink host=%s port=%d'%(
-                sender_object, format_element, host, port))
+                object_path, format_element, host, port))
             self.pipeline.set_state(Gst.State.PLAYING)
             self.pipeline.get_bus().connect('message', on_message)
 
-        #DBusGMainLoop(set_as_default=True) -> TODO: what to replace with?
-
-        # self.screen_cast = self.bus.get_object(self.SCREENCAST_IFACE,
-        #                             '/org/gnome/Mutter/ScreenCast')
-
         self.screen_cast = Gio.DBusProxy.new_for_bus_sync(
             Gio.BusType.SESSION,
-            Gio.DBusProxyFlags.DO_NOT_AUTO_START,
+            Gio.DBusProxyFlags.NONE,
             None,
             "org.gnome.Mutter.ScreenCast",
             "/org/gnome/Mutter/ScreenCast",
@@ -75,7 +67,7 @@ class DBusStreamer:
         # self.session = self.bus.get_object(self.SCREENCAST_IFACE, self.session_path)
         self.session = Gio.DBusProxy.new_for_bus_sync(
             Gio.BusType.SESSION,
-            Gio.DBusProxyFlags.DO_NOT_AUTO_START,
+            Gio.DBusProxyFlags.NONE,
             None,
             "org.gnome.Mutter.ScreenCast",
             self.session_path.get_data_as_bytes().get_data().decode("utf-8"),
@@ -91,22 +83,33 @@ class DBusStreamer:
         # stream = self.bus.get_object("org.gnome.Mutter.ScreenCast", stream_path)
         stream = Gio.DBusProxy.new_for_bus_sync(
             Gio.BusType.SESSION,
-            Gio.DBusProxyFlags.DO_NOT_AUTO_START,
+            Gio.DBusProxyFlags.NONE,
             None,
             "org.gnome.Mutter.ScreenCast",
             stream_path.get_data_as_bytes().get_data().decode("utf-8"),
-            "org.gnome.Mutter.ScreenCast.Session",
+            "org.gnome.Mutter.ScreenCast.Stream",
             None)
 
         self.pipeline_stream = None
 
 
         # TODO: why is this never triggered?
-        # ^---  originally stream.connect_to_signal("PipeWireStreamAdded", on_pipewire_stream_added)
-        stream.connect('g-signal', on_pipewire_stream_added) # TODO: must be filtered as g-signal::PipeWireStreamAdded
-        # DEBUG: stream.emit('g-signal', "a", "a", None)
-        self.session.call_sync("Start", None, Gio.DBusCallFlags.NONE, -1, None)
+        # dbus-monitor detects it: 
+        # signal time=.. sender=:1.25 -> destination=:1.19737 serial=30653 path=/org/gnome/Mutter/ScreenCast/Stream/u55; interface=org.gnome.Mutter.ScreenCast.Stream; member=PipeWireStreamAdded
+        #stream.connect('g-signal', on_pipewire_stream_added) # probably g-signal here is inappropriate?
+        # CONNECT TO SIGNAL ON GLOBAL SESSION BUS
+        dbus_connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        dbus_connection.signal_subscribe(
+            None,
+            "org.gnome.Mutter.ScreenCast.Stream",
+            "PipeWireStreamAdded",
+            None,
+            None,
+            Gio.DBusSignalFlags.NONE,
+            on_pipewire_stream_added,
+            None)
 
+        self.session.call_sync("Start", None, Gio.DBusCallFlags.NONE, -1, None)
         print('\n========== ⚠️  Now streaming to %s:%d. To interrupt, close this script or press Ctrl+C. ⚠️  =========='%(host, port))
 
     def stop_stream(self):

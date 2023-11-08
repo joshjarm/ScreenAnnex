@@ -46,12 +46,12 @@ class MirrorhallApplication(Adw.Application):
 
         # setup glib timeout for device list update - TODO: move to actual parent widget?
         self._glib_update_device_list()
-        GLib.timeout_add_seconds(10, self._glib_update_device_list)
+        GLib.timeout_add_seconds(3, self._glib_update_device_list)
 
     def _glib_update_device_list(self):
-        new_dlist = self.net_device.device_list.values()
+        print("updating device list: ", self.net_device.device_list.values())
         if self.props.active_window is not None:
-            self.props.active_window.set_device_list( new_dlist )
+            self.props.active_window.set_device_list( self.net_device.device_list.values() )
 
     def do_activate(self):
         """Called when the application is activated.
@@ -67,12 +67,12 @@ class MirrorhallApplication(Adw.Application):
     def on_about_action(self, widget, _):
         """Callback for the app.about action."""
         about = Adw.AboutWindow(transient_for=self.props.active_window,
-                                application_name='mirrorhall',
+                                application_name='Mirror Hall',
                                 application_icon='dev.cuni.MirrorHall',
-                                developer_name='Raffaele T.',
+                                developer_name='Raffaele T. (nokun)',
                                 version='0.1.0',
-                                developers=['Raffaele T.'],
-                                copyright='© 2023 Raffaele T.')
+                                developers=['Raffaele T. (nokun)'],
+                                copyright='© 2023 nokun')
         about.present()
 
     def on_preferences_action(self, widget, _):
@@ -84,7 +84,39 @@ class MirrorhallApplication(Adw.Application):
         print('app.switch-role action activated')
 
     def on_connect_manually_action(self, widget, _):
-        pass
+        print("Connecting manually")
+        # pop up a dialog to enter the IP address of the server as modal on top of the window
+        dialog = Gtk.Dialog(title="Teleport", transient_for=self.props.active_window)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        # use header bar instead of title bar
+        header_bar = Gtk.HeaderBar()
+        # hide the close button
+        header_bar.set_show_title_buttons(False)
+        #header_bar.set_title("Connect to a Mirror")
+
+        connect_button = Gtk.Button.new_with_label("Connect")
+        connect_button.add_css_class("suggested-action")
+        connect_button.connect("clicked", lambda button: dialog.close())
+        cancel_button = Gtk.Button.new_with_label("Cancel")
+        cancel_button.connect("clicked", lambda button: dialog.close())
+
+        header_bar.pack_start(cancel_button)
+        header_bar.pack_end(connect_button)
+        dialog.set_titlebar(header_bar)
+
+
+
+        content_area = dialog.get_content_area()
+        entry = Gtk.Entry()
+        entry.set_placeholder_text("IP address of the mirror")
+        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=0)
+        container_box.append(entry)
+        content_area.append(container_box)
+
+        dialog.show()
+
+
+        
 
     def create_action(self, name, callback, shortcuts=None):
         """Add an application action.
@@ -115,4 +147,5 @@ def main(version):
     # net_device.mdns_start_announce()
     app = MirrorhallApplication(net_device, dbus_device)
     return app.run(sys.argv)
+
 
