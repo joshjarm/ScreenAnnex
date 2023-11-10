@@ -87,34 +87,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
     def setup_video_player(self, pipeline=None):
-        source = Gst.ElementFactory.make("gltestsrc", "source")
-        source.set_property("pattern", 0)
-
-        gtksink = Gst.ElementFactory.make("clappersink", "sink")
-        #TODO?gtksink.set_state(Gst.State.READY)
-
-        pipeline = Gst.Pipeline()
-        pipeline.add(source)
-        #TODO?pipeline.add(gtksink)
-
-        caps = Gst.Caps.new_any()
-        caps.set_value("width", 640)
-        caps.set_value("height", 480)
-        #TODO?source.link_filtered(gtksink, caps)
-        #source.link(gtsink) # if the above isn't correct, and you don't want to set Gst.Caps
-
-        self.picture = Gtk.Picture()
-        #TODO?self.picture.set_paintable(gtksink.props.widget.get_paintable())
-
-        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        self.box.append(self.picture)
-
-        self.set_default_size(640, 480)
-        #TODO?self.set_content(self.box)
-
-
-        #TODO?bus = gtksink.get_bus()
-        pipeline.set_state(Gst.State.PLAYING)
+        pass
 
 
 
