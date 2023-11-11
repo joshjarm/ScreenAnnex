@@ -11,7 +11,11 @@
         "--device=dri",
         "--socket=wayland",
         "--socket=session-bus",
-        "--filesystem=xdg-run/pipewire-0"
+        "--filesystem=xdg-run/pipewire-0",
+	/* clapper */
+        "--socket=pulseaudio",
+        "--device=all",
+        "--env=GST_PLUGIN_SYSTEM_PATH=/app/lib/gstreamer-1.0"
     ],
     "cleanup" : [
         "/include",
@@ -26,6 +30,21 @@
     ],
     "modules" : [
     	"python3-requirements.json",
+        {
+            "name": "clapper",
+            "config-opts": [
+                "-Dc_args=\"-DHAVE_GST_PATCHES=1\""
+            ],
+            "buildsystem": "meson",
+            "sources" : [
+                {
+                    "type" : "git",
+                    "url" : "https://github.com/Rafostar/clapper.git",
+                    "tag": "0.5.2",
+                    "commit": "23bb253ca2400fb392222dba826f199a1d036bd9"
+                }
+            ]
+        },
         {
             "name": "x264",
             "config-opts": [
