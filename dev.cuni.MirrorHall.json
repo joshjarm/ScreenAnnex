@@ -11,11 +11,7 @@
         "--device=dri",
         "--socket=wayland",
         "--socket=session-bus",
-        "--filesystem=xdg-run/pipewire-0",
-	/* clapper */
-        "--socket=pulseaudio",
-        "--device=all",
-        "--env=GST_PLUGIN_SYSTEM_PATH=/app/lib/gstreamer-1.0"
+        "--filesystem=xdg-run/pipewire-0"
     ],
     "cleanup" : [
         "/include",

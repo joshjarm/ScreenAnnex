@@ -48,6 +48,8 @@
                 <property name="child">
                   <object class="GtkBox" id="client_view">
                     <property name="orientation">vertical</property>
+                    <property name="valign">center</property>
+                    <property name="halign">center</property>
                     <child>
                       <object class="GtkLabel" id="label">
                         <property name="label">Welcome back</property>
@@ -84,10 +86,10 @@
                                 <property name="orientation">horizontal</property>
                                 <property name="valign">center</property>
                                 <property name="halign">center</property>
-                                <property name="margin-top">30</property>
-                                <property name="margin-end">30</property>
-                                <property name="margin-bottom">30</property>
-                                <property name="margin-start">30</property>
+                                <property name="margin-top">20</property>
+                                <property name="margin-end">20</property>
+                                <property name="margin-bottom">20</property>
+                                <property name="margin-start">20</property>
 
                                 <child>
                                   <object class="MhDeviceItem" id="mh_device_item">
@@ -105,6 +107,10 @@
                               <object class="GtkSpinner" id="spinner">
                                 <property name="vexpand">true</property>
                                 <property name="hexpand">false</property>
+                                <property name="margin-top">30</property>
+                                <property name="margin-end">30</property>
+                                <property name="margin-bottom">30</property>
+                                <property name="margin-start">30</property>
                                 <property name="valign">center</property>
                                 <property name="halign">center</property>
                                 <property name="visible">true</property>
@@ -126,10 +132,12 @@
                 <property name="child">
                   <object class="GtkBox" id="server_view">
                     <property name="valign">center</property>
-                    <property name="halign">center</property>
+                    <property name="halign">fill</property>
                     <property name="vexpand">true</property>
-                    <property name="hexpand">false</property>
+                    <property name="hexpand">true</property>
                     <property name="spacing">40</property>
+                    <property name="margin-start">40</property>
+                    <property name="margin-end">40</property>
                     <property name="orientation">vertical</property>
                     <style>
                       <class name="server-view"/>
@@ -138,8 +146,8 @@
                     <child>
                       <object class="GtkLabel">
                         <property name="label">You are now a mirror</property>
-                        <property name="hexpand">true</property>
-                        <property name="vexpand">true</property>
+                        <property name="hexpand">false</property>
+                        <property name="vexpand">false</property>
                         <style>
                           <class name="title-1"/>
                           <class name="white-text"/>
@@ -149,57 +157,32 @@
                     <child>
                       <object class="GtkLabel">
                         <property name="use-markup">true</property>
-                        <property name="label">Reachable as &lt;b&gt;172.10.0.12, 192.167.111.10, 10.69.69.69&lt;/b&gt;</property>
+                        <property name="label">Reachable as &lt;b&gt;[ip, addr, list]&lt;/b&gt;</property>
                         <style>
                           <class name="white-text"/>
                         </style>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkBox">
-                        <property name="orientation">vertical</property>
-                        <property name="spacing">15</property>
-                        <property name="valign">center</property>
-                        <property name="halign">center</property>
-                        <property name="vexpand">true</property>
+                      <object class="GtkBox" id="video_player">
                         <property name="hexpand">true</property>
-
-
-                        <!-- <child>
-                          <object class="GtkSpinner">
-                            <property name="spinning">true</property>
-                            <property name="hexpand">false</property>
-                            <property name="vexpand">false</property>
-                          </object>
-                        </child> -->
+                        <property name="vexpand">true</property>
+                        <style>
+                          <class name="video-player" />
+                        </style>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkBox">
-                        <property name="orientation">vertical</property>
-                        <property name="spacing">15</property>
-                        <property name="valign">center</property>
+                      <object class="GtkButton" id="btn_fullscreen">
+                        <property name="label">Go Fullscreen</property>
+                        <property name="hexpand">false</property>
                         <property name="halign">center</property>
-                        <property name="vexpand">true</property>
-                        <property name="hexpand">true</property>
-                        <child>
-                          <object class="GtkDrawingArea" id="video_player">
-                            <property name="hexpand">true</property>
-                            <property name="vexpand">true</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkButton" id="btn_fullscreen">
-                            <property name="label">Go Fullscreen</property>
-                            <property name="hexpand">false</property>
-                            <property name="vexpand">false</property>
+                        <property name="vexpand">false</property>
 
-                            <style>
-                              <class name="pill"/>
-                              <class name="white-text"/>
-                            </style>
-                          </object>
-                        </child>
+                        <style>
+                          <class name="pill"/>
+                          <class name="white-text"/>
+                        </style>
                       </object>
                     </child>
                   </object>
@@ -238,15 +221,19 @@
         </section>
       </submenu>
       <submenu>
-        <attribute name="label" translatable="yes">_Set Nickname</attribute>
+        <attribute name="label" translatable="yes">_Prefer Resolution</attribute>
         <section>
           <item>
-            <attribute name="label" translatable="yes">_aragorn</attribute>
-            <attribute name="action">app.set-nickname('aragorn')</attribute>
+            <attribute name="label" translatable="yes">_480p</attribute>
+            <attribute name="action">app.set-res('480')</attribute>
           </item>
           <item>
-            <attribute name="label" translatable="yes">_New</attribute>
-            <attribute name="action">app.set-new-nickname</attribute>
+            <attribute name="label" translatable="yes">_720p</attribute>
+            <attribute name="action">app.set-res('720')</attribute>
+          </item>
+          <item>
+            <attribute name="label" translatable="yes">_1080p</attribute>
+            <attribute name="action">app.set-res('1080')</attribute>
           </item>
         </section>
       </submenu>

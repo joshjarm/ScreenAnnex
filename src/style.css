@@ -52,3 +52,7 @@
 .device-item:not(:checked) {
 	background-color: transparent;
 }
+
+.video-player {
+  padding: 20px;
+}

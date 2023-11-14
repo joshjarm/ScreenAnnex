@@ -49,7 +49,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.dbus_device = dbus_device
 
         self.setup_callbacks()
-        self.setup_video_player(None)
+        self.setup_video_player()
 
     def setup_callbacks(self):
         self.switch_role.connect("clicked", self.switch_role_cb)
@@ -86,8 +86,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.set_device_list([])
 
     # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
-    def setup_video_player(self, pipeline=None):
-        pass
+    def setup_video_player(self):
+        player = GstWidget('gltestsrc')
+        self.video_player.append(player)
 
 
 

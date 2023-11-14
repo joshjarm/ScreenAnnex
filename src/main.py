@@ -87,6 +87,7 @@ class MirrorhallApplication(Adw.Application):
         print("Connecting manually")
         # pop up a dialog to enter the IP address of the server as modal on top of the window
         dialog = Gtk.Dialog(title="Teleport", transient_for=self.props.active_window)
+        dialog.set_modal(True)
         dialog.set_default_response(Gtk.ResponseType.OK)
         # use header bar instead of title bar
         header_bar = Gtk.HeaderBar()
@@ -94,10 +95,36 @@ class MirrorhallApplication(Adw.Application):
         header_bar.set_show_title_buttons(False)
         #header_bar.set_title("Connect to a Mirror")
 
+
+        content_area = dialog.get_content_area()
+        label = Gtk.Label.new("Make sure the mirror is reachable (e.g. on UDP)")
+        entry = Gtk.Entry()
+        entry.set_placeholder_text("IP address of the mirror")
+        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        container_box.set_margin_top(20)
+        container_box.set_margin_bottom(20)
+        container_box.set_margin_start(20)
+        container_box.set_margin_end(20)
+        container_box.append(label)
+        container_box.append(entry)
+        content_area.append(container_box)
+
+
+
+        def handle_click(button):
+            host = entry.get_text()
+            port = 6969
+            virtual_width = 300
+            virtual_height = 300
+            # TODO: port must be inferred!
+            # TODO: add "sticky" device to shown list!
+            self.dbus_device.start_stream(host, port, virtual_width, virtual_height)
+            dialog.close()
+
         connect_button = Gtk.Button.new_with_label("Connect")
         connect_button.add_css_class("suggested-action")
-        connect_button.connect("clicked", lambda button: dialog.close())
         cancel_button = Gtk.Button.new_with_label("Cancel")
+        connect_button.connect("clicked", handle_click)
         cancel_button.connect("clicked", lambda button: dialog.close())
 
         header_bar.pack_start(cancel_button)
@@ -105,16 +132,7 @@ class MirrorhallApplication(Adw.Application):
         dialog.set_titlebar(header_bar)
 
 
-
-        content_area = dialog.get_content_area()
-        entry = Gtk.Entry()
-        entry.set_placeholder_text("IP address of the mirror")
-        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=0)
-        container_box.append(entry)
-        content_area.append(container_box)
-
         dialog.show()
-
 
         
 
@@ -147,5 +165,6 @@ def main(version):
     # net_device.mdns_start_announce()
     app = MirrorhallApplication(net_device, dbus_device)
     return app.run(sys.argv)
+
 
 
