@@ -25,7 +25,7 @@ from .mh_device_item import MhDeviceItem
 from .libmh_network import MhNetworkDevice, MhNetworkDeviceData
 from .libmh_dbus import DBusStreamer, GstWidget
 
-@Gtk.Template(resource_path='/dev/cuni/MirrorHall/mh_window.ui')
+@Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_window.ui')
 class MirrorhallWindow(Adw.ApplicationWindow):
     __gtype_name__ = 'MirrorhallWindow'
 
@@ -34,6 +34,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     spinner = Gtk.Template.Child()
     switch_role = Gtk.Template.Child()
     btn_fullscreen = Gtk.Template.Child()
+    ip_list = Gtk.Template.Child()
     client_view = Gtk.Template.Child()
     server_view = Gtk.Template.Child()
     outer_box = Gtk.Template.Child()
@@ -49,7 +50,6 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.dbus_device = dbus_device
 
         self.setup_callbacks()
-        self.setup_video_player()
 
     def setup_callbacks(self):
         self.switch_role.connect("clicked", self.switch_role_cb)
@@ -87,10 +87,11 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
     def setup_video_player(self):
-        player = GstWidget('gltestsrc')
+        player = GstWidget()
+        #player.connect('clicked', self.btn_fullscreen_cb)
+        while self.video_player.get_first_child():
+            self.video_player.remove(self.video_player.get_first_child())
         self.video_player.append(player)
-
-
 
     def btn_fullscreen_cb(self, button):
         if self.is_fullscreen():
@@ -103,17 +104,23 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     def switch_role_cb(self, button):
         if self.main_view.get_visible_child_name() == "client_view":
             print("Switching role to server - start announcing mDNS")
-            # TODO - call asynchroneously!!
+            # TODO - calling asynchronously would be better for the UI
+            self.setup_video_player()
             self.net_device.mdns_start_announce()
             self.net_device.mdns_stop_discover()
             self.net_device.http_start_server()
             self.dbus_device.stop_stream() #debug!
-            self.dbus_device.start_sink_mode(6969)
+            self.dbus_device.start_sink_mode(6901)
 
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
             # add fancy animation to outer box
             self.outer_box.add_css_class("psychedelic-bg")
+
+            # self.net_device.sink_disconnect_all()
+            # # TODO: remove devices from connected list
+            # self.set_device_list(self.net_device.get_devices())
+
         else:
             print("Switching role to client - stop announcing mDNS")
             self.net_device.mdns_stop_announce()
@@ -182,7 +189,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         name = item._device_name
         if item.get_active():
             self.net_device.sink_connect(name)
-            self.dbus_device.start_stream("127.0.0.1", 6969, 480, 800)
+            self.dbus_device.start_stream("127.0.0.1", 480, 800)
         else:
             self.net_device.sink_disconnect(name)
             self.dbus_device.stop_stream()
+
+

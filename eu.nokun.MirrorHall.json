@@ -1,5 +1,5 @@
 {
-    "app-id" : "dev.cuni.MirrorHall",
+    "app-id" : "eu.nokun.MirrorHall",
     "runtime" : "org.gnome.Platform",
     "runtime-version" : "45",
     "sdk" : "org.gnome.Sdk",
@@ -11,7 +11,8 @@
         "--device=dri",
         "--socket=wayland",
         "--socket=session-bus",
-        "--filesystem=xdg-run/pipewire-0"
+        "--filesystem=xdg-run/pipewire-0",
+        "--talk-name=org.freedesktop.Flatpak"
     ],
     "cleanup" : [
         "/include",

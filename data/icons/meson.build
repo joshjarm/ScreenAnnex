@@ -1,4 +1,4 @@
-application_id = 'dev.cuni.MirrorHall'
+application_id = 'eu.nokun.MirrorHall'
 
 scalable_dir = join_paths('hicolor', 'scalable', 'apps')
 install_data(

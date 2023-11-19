@@ -19,13 +19,14 @@
 
 import sys
 import gi
+import subprocess
 
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
 from gi.repository import Gtk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
-from .libmh_network import MhNetworkDevice
+from .libmh_network import MhNetworkDevice, MhNetworkDeviceData
 from .libmh_dbus import DBusStreamer
 
 
@@ -33,7 +34,7 @@ class MirrorhallApplication(Adw.Application):
     """The main application singleton class."""
 
     def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer):
-        super().__init__(application_id='dev.cuni.MirrorHall',
+        super().__init__(application_id='eu.nokun.MirrorHall',
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
         self.net_device = net_device
@@ -43,6 +44,7 @@ class MirrorhallApplication(Adw.Application):
         self.create_action('preferences', self.on_preferences_action)
         self.create_action('switch-role', self.on_switch_role_action)
         self.create_action('connect-manually', self.on_connect_manually_action)
+        self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action)
 
         # setup glib timeout for device list update - TODO: move to actual parent widget?
         self._glib_update_device_list()
@@ -68,7 +70,7 @@ class MirrorhallApplication(Adw.Application):
         """Callback for the app.about action."""
         about = Adw.AboutWindow(transient_for=self.props.active_window,
                                 application_name='Mirror Hall',
-                                application_icon='dev.cuni.MirrorHall',
+                                application_icon='eu.nokun.MirrorHall',
                                 developer_name='Raffaele T. (nokun)',
                                 version='0.1.0',
                                 developers=['Raffaele T. (nokun)'],
@@ -113,12 +115,17 @@ class MirrorhallApplication(Adw.Application):
 
         def handle_click(button):
             host = entry.get_text()
-            port = 6969
+            # TODO: ping & validate host; show spinner until valid, just THEN negotiate and set res!
+
             virtual_width = 300
             virtual_height = 300
             # TODO: port must be inferred!
             # TODO: add "sticky" device to shown list!
-            self.dbus_device.start_stream(host, port, virtual_width, virtual_height)
+            port = self.dbus_device.start_stream(host, virtual_width, virtual_height)
+            print('Streaming on port %d'%(port))
+            target_id = '%s:%d'%(host,port)
+            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, '??', '??', 'manual', '??')
+            self._glib_update_device_list()
             dialog.close()
 
         connect_button = Gtk.Button.new_with_label("Connect")
@@ -134,7 +141,17 @@ class MirrorhallApplication(Adw.Application):
 
         dialog.show()
 
-        
+    def on_open_gnome_display_settings_action(self, widget, _):
+        print("Opening GNOME Control Center, Display Settings")
+        try:
+            gio_app = Gio.AppInfo.create_from_commandline("gnome-control-center", None, Gio.AppInfoCreateFlags.NONE)
+            gio_app.launch([], None)
+        except:
+            # flatpak-spawn --host gnome-control-center display
+            try:
+                subprocess.Popen(["flatpak-spawn", "--host", "gnome-control-center", "display"])
+            except:
+                print("Failed to launch GNOME Control Center, Display Settings")
 
     def create_action(self, name, callback, shortcuts=None):
         """Add an application action.

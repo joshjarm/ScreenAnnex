@@ -10,7 +10,7 @@ class MhNetworkDeviceData:
         self.name = name
         self.hostname = hostname
         self.ipaddr = ipaddr
-        self.sink_port = 6969
+        self.sink_port = 6901
         self.resolutions = resolutions
         self.icon = icon
         self.supported_codecs = supported_codecs
@@ -135,7 +135,7 @@ class MhNetworkDevice:
         return ips
     
     # TODO: basic negotiation!
-    #   on random port e.g. 6969, plain HTTP thingy to negotiate port number and trigger bus things
+    #   on random port e.g. 6900, plain HTTP thingy to negotiate port number and trigger bus things
     def http_start_server(self):
         self.server = None#...
         self.event_queue = []

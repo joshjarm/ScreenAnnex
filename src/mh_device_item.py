@@ -20,7 +20,7 @@
 from gi.repository import Adw
 from gi.repository import Gtk
 
-@Gtk.Template(resource_path='/dev/cuni/MirrorHall/mh_device_item.ui')
+@Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_device_item.ui')
 class MhDeviceItem(Gtk.ToggleButton):
     __gtype_name__ = 'MhDeviceItem'
 
@@ -58,3 +58,4 @@ class MhDeviceItem(Gtk.ToggleButton):
     def set_device_icon(self, icon: str):
         self.device_icon.set_from_icon_name(icon)
         self._device_icon = icon
+
