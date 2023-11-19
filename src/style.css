@@ -3,7 +3,7 @@
 	/* TODO fix smooth bg transition */
 	transition: all 1s ease-in-out;
 }
-.main-view {
+.padded-view {
 	padding: 30px;
 }
 
@@ -51,8 +51,4 @@
 }
 .device-item:not(:checked) {
 	background-color: transparent;
-}
-
-.video-player {
-  padding: 20px;
 }

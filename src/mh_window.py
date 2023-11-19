@@ -34,7 +34,8 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     spinner = Gtk.Template.Child()
     switch_role = Gtk.Template.Child()
     btn_fullscreen = Gtk.Template.Child()
-    ip_list = Gtk.Template.Child()
+    server_label = Gtk.Template.Child()
+    server_ip_list = Gtk.Template.Child()
     client_view = Gtk.Template.Child()
     server_view = Gtk.Template.Child()
     outer_box = Gtk.Template.Child()
@@ -42,6 +43,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     video_player = Gtk.Template.Child()
     listbox_devices = Gtk.Template.Child()
     mh_device_item = Gtk.Template.Child()
+    toast_overlay = Gtk.Template.Child()
+    
+    toast = Adw.Toast(title="Click anywhere to exit fullscreen")
 
     def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer, **kwargs):
         super().__init__(**kwargs)
@@ -54,6 +58,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     def setup_callbacks(self):
         self.switch_role.connect("clicked", self.switch_role_cb)
         self.btn_fullscreen.connect("clicked", self.btn_fullscreen_cb)
+        gesture = Gtk.GestureClick()
+        gesture.connect("pressed", self.video_fullscreen_cb)
+        self.video_player.add_controller(gesture)
 
         # DEBUG lol
         # devices = [
@@ -93,13 +100,33 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.video_player.remove(self.video_player.get_first_child())
         self.video_player.append(player)
 
+    def video_fullscreen_cb(self, widget, a, b, c):
+        self.btn_fullscreen_cb(widget)
+
     def btn_fullscreen_cb(self, button):
         if self.is_fullscreen():
+            self.server_label.set_visible(True)
+            self.server_ip_list.set_visible(True)
+            self.btn_fullscreen.set_visible(True)
+            self.main_view.add_css_class("padded-view")
             self.unfullscreen()
             self.header_bar.set_visible(True)
         else:
+            self.server_label.set_visible(False)
+            self.server_ip_list.set_visible(False)
+            self.btn_fullscreen.set_visible(False)
+            self.main_view.remove_css_class("padded-view")
             self.fullscreen()
             self.header_bar.set_visible(False)
+            
+            if self.toast:
+                self.toast.set_timeout(3)
+                self.toast_overlay.add_toast(self.toast)
+                self.toast = None
+
+
+
+
 
     def switch_role_cb(self, button):
         if self.main_view.get_visible_child_name() == "client_view":

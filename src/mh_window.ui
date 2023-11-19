@@ -38,7 +38,7 @@
         <child>
           <object class="GtkStack" id="main_view">
             <style>
-              <class name="main-view"/>
+              <class name="padded-view"/>
             </style>
             <property name="transition-type">rotate-left-right</property>
             <property name="transition-duration">600</property>
@@ -130,72 +130,69 @@
               <object class="GtkStackPage">
                 <property name="name">server_view</property>
                 <property name="child">
-                  <object class="GtkBox" id="server_view">
-                    <property name="valign">center</property>
-                    <property name="halign">fill</property>
-                    <property name="vexpand">true</property>
-                    <property name="hexpand">true</property>
-                    <property name="spacing">40</property>
-                    <property name="orientation">vertical</property>
-                    <style>
-                      <class name="server-view"/>
-                    </style>
-
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">You are now a mirror</property>
-                        <property name="hexpand">false</property>
-                        <property name="vexpand">false</property>
-                        <style>
-                          <class name="title-1"/>
-                          <class name="white-text"/>
-                        </style>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkLabel" id="ip_list">
-                        <property name="use-markup">true</property>
-                        <property name="label">Reachable as &lt;b&gt;[ip, addr, list]&lt;/b&gt;</property>
-                        <style>
-                          <class name="white-text"/>
-                        </style>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkBox" id="video_player">
-                        <property name="hexpand">true</property>
+                  <object class="AdwToastOverlay" id="toast_overlay">
+                    <property name="child">
+                      <object class="GtkBox" id="server_view">
+                        <property name="valign">center</property>
+                        <property name="halign">fill</property>
                         <property name="vexpand">true</property>
+                        <property name="hexpand">true</property>
+                        <property name="spacing">40</property>
+                        <property name="orientation">vertical</property>
                         <style>
-                          <class name="video-player" />
+                          <class name="server-view"/>
                         </style>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkButton" id="btn_fullscreen">
-                        <property name="label">Go Fullscreen</property>
-                        <property name="hexpand">false</property>
-                        <property name="halign">center</property>
-                        <property name="vexpand">false</property>
 
-                        <style>
-                          <class name="pill"/>
-                          <class name="white-text"/>
-                        </style>
+                        <child>
+                          <object class="GtkLabel" id="server_label">
+                            <property name="label">You are now a mirror</property>
+                            <property name="hexpand">false</property>
+                            <property name="vexpand">false</property>
+                            <style>
+                              <class name="title-1"/>
+                              <class name="white-text"/>
+                            </style>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkLabel" id="server_ip_list">
+                            <property name="use-markup">true</property>
+                            <property name="label">Reachable as &lt;b&gt;[ip, addr, list]&lt;/b&gt;</property>
+                            <style>
+                              <class name="white-text"/>
+                            </style>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox" id="video_player">
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
+                            <style>
+                              <class name="video-player" />
+                            </style>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="btn_fullscreen">
+                            <property name="label">Go Fullscreen</property>
+                            <property name="hexpand">false</property>
+                            <property name="halign">center</property>
+                            <property name="vexpand">false</property>
+
+                            <style>
+                              <class name="pill"/>
+                              <class name="white-text"/>
+                            </style>
+                          </object>
+                        </child>
                       </object>
-                    </child>
+                    </property>
                   </object>
                 </property>
               </object>
             </child>
-
-
-
           </object>
         </child>
-
-
-
-
       </object>
     </child>
   </template>
