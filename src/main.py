@@ -42,9 +42,9 @@ class MirrorhallApplication(Adw.Application):
         self.create_action('quit', lambda *_: self.quit(), ['<primary>q'])
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
-        self.create_action('switch-role', self.on_switch_role_action)
         self.create_action('connect-manually', self.on_connect_manually_action)
-        self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action)
+        if self.gnome_settings_available():
+            self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action)
 
         # setup glib timeout for device list update - TODO: move to actual parent widget?
         self._glib_update_device_list()
@@ -80,10 +80,6 @@ class MirrorhallApplication(Adw.Application):
     def on_preferences_action(self, widget, _):
         """Callback for the app.preferences action."""
         print('app.preferences action activated')
-
-    def on_switch_role_action(self, widget, _):
-        """Callback for the app.switch-role action."""
-        print('app.switch-role action activated')
 
     def on_connect_manually_action(self, widget, _):
         print("Connecting manually")
@@ -141,6 +137,17 @@ class MirrorhallApplication(Adw.Application):
 
         dialog.show()
 
+    def gnome_settings_available(self):
+        try:
+            gio_app = Gio.AppInfo.create_from_commandline("gnome-control-center", None, Gio.AppInfoCreateFlags.NONE)
+            return True
+        except:
+            try:
+                # see if binary for g-c-c is available in host
+                subprocess.check_output(["flatpak-spawn", "--host", "gnome-control-center", "--version"])
+                return True
+            except:
+                return False
     def on_open_gnome_display_settings_action(self, widget, _):
         print("Opening GNOME Control Center, Display Settings")
         try:
@@ -151,7 +158,9 @@ class MirrorhallApplication(Adw.Application):
             try:
                 subprocess.Popen(["flatpak-spawn", "--host", "gnome-control-center", "display"])
             except:
-                print("Failed to launch GNOME Control Center, Display Settings")
+                # show a toast that it's not installed
+                print("gnome-control-center not found")
+
 
     def create_action(self, name, callback, shortcuts=None):
         """Add an application action.
@@ -176,7 +185,6 @@ def main(version):
     dbus_device = DBusStreamer()
     # DEBUG: call all (which to call should depend on role)
     net_device.mdns_start_discover()
-    print(net_device.get_iface_ips())
 
     print("mirrorhall: Backend loaded.")
     # net_device.mdns_start_announce()

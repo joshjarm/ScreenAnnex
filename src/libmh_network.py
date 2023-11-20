@@ -52,7 +52,9 @@ class MhNetworkDevice:
                         hostname = info.server
                         ipaddr = info.addresses[0]
                         resolutions = props[b"mh_device_resolutions"].decode("utf-8").split(",")
-                        icon = props[b"mh_device_icon"].decode("utf-8") if b"mh_device_icon" in props else "computer"
+                        is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
+                        #TODO: icon = props[b"mh_device_icon"].decode("utf-8") if b"mh_device_icon" in props else "computer"
+                        icon = "phone" if is_phone else "computer"
                         supported_codecs = props[b"mh_device_supported_codecs"].decode("utf-8").split(",")
                         new_device = MhNetworkDeviceData(name, hostname, ipaddr, resolutions, icon, supported_codecs)
                         print("Resolved a new service: " + name)
@@ -102,37 +104,12 @@ class MhNetworkDevice:
 
     # Return the device name, or empty string if not set
     def get_hostname(self):
-        try:
-            with open("/etc/hostname", "r") as f:
-                hostname = f.read()
-                return hostname.strip()
-        except:
-            try:
-                with open("/proc/sys/kernel/hostname", "r") as f:
-                    hostname = f.read()
-                    return hostname.strip()
-            except:
-                return "generic"
+        return socket.gethostname()
 
     # Return a list of IP addresses of this device
-    # ! TODO: does not even work in flatpak, find better implemented alternative
-    def get_iface_ips(self) -> list:
-        ips = []
-        try:
-            output = subprocess.check_output(["ip", "addr"])
-            output = output.decode("utf-8")
-            output = output.split("\n")
-            for line in output:
-                if "inet " in line:
-                    line = line.strip()
-                    line = line.split(" ")
-                    for word in line:
-                        if "." in word:
-                            word = word.strip()
-                            ips.append(word)
-        except:
-            print("Failed to get IP addresses")
-        return ips
+    def get_iface_ip(self) -> list:
+        # TODO: should return all interface IPs (?)
+        return socket.gethostbyname(socket.gethostname())
     
     # TODO: basic negotiation!
     #   on random port e.g. 6900, plain HTTP thingy to negotiate port number and trigger bus things

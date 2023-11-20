@@ -130,16 +130,16 @@ class DBusStreamer:
     # TODO: use avdec_x264 instead of openh264dec?
     # deprecated ish by widget?
     # TODO: how to use gtksink?
-    def start_sink_mode(self, port: int):
-        return#self.pipeline_sink = Gst.parse_launch('udpsrc port=%d caps=\"application/x-rtp, media=(string)video, clock-rate=(int)90000, encoding-name=(string)H264\" ! rtph264depay ! openh264dec ! videoconvert ! udpsink sync=false'%(port))
-        self.pipeline_sink.set_state(Gst.State.PLAYING)
-        self.pipeline_sink.get_bus().connect('message', self.on_message)
-        print("sink mode started")
+    # def start_sink_mode(self, port: int):
+    #     return#self.pipeline_sink = Gst.parse_launch('udpsrc port=%d caps=\"application/x-rtp, media=(string)video, clock-rate=(int)90000, encoding-name=(string)H264\" ! rtph264depay ! openh264dec ! videoconvert ! udpsink sync=false'%(port))
+    #     self.pipeline_sink.set_state(Gst.State.PLAYING)
+    #     self.pipeline_sink.get_bus().connect('message', self.on_message)
+    #     print("sink mode started")
 
-    def stop_sink_mode(self):
-        return#self.pipeline_sink.send_event(Gst.Event.new_eos())
-        self.pipeline_sink.set_state(Gst.State.NULL)
-        print("sink mode stopped")
+    # def stop_sink_mode(self):
+    #     return#self.pipeline_sink.send_event(Gst.Event.new_eos())
+    #     self.pipeline_sink.set_state(Gst.State.NULL)
+    #     print("sink mode stopped")
 
     def on_message(bus, message):
         type = message.type

@@ -136,8 +136,8 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.net_device.mdns_start_announce()
             self.net_device.mdns_stop_discover()
             self.net_device.http_start_server()
-            self.dbus_device.stop_stream() #debug!
-            self.dbus_device.start_sink_mode(6901)
+            self.dbus_device.stop_stream()
+            self.server_ip_list.set_markup("Reachable as <b>{}</b> in your local network".format(self.net_device.get_iface_ip()))
 
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
@@ -153,7 +153,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.net_device.mdns_stop_announce()
             self.net_device.mdns_start_discover()
             self.net_device.http_stop_server()
-            self.dbus_device.stop_sink_mode()
+            #self.dbus_device.stop_sink_mode()
 
             self.main_view.set_visible_child_name("client_view")
             self.switch_role.set_label("Turn Into a Mirror")
