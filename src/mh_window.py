@@ -20,9 +20,9 @@ import gi
 gi.require_version('GstVideo', '1.0')
 gi.require_version('Gst', '1.0')
 gi.require_version('Gtk', '4.0')
-from gi.repository import Adw, Gtk, Gst, GstVideo
+from gi.repository import Adw, Gtk, GLib
 from .mh_device_item import MhDeviceItem
-from .libmh_network import MhNetworkDevice, MhNetworkDeviceData
+from .libmh_network import MhNetworkDevice
 from .libmh_dbus import DBusStreamer, GstWidget
 
 @Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_window.ui')
@@ -61,36 +61,15 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         gesture = Gtk.GestureClick()
         gesture.connect("pressed", self.video_fullscreen_cb)
         self.video_player.add_controller(gesture)
-
-        # DEBUG lol
-        # devices = [
-        #     MhNetworkDeviceData(
-        #         name="Librem 5",
-        #         hostname="gollum-aQN1._mirrorhall._tcp.local",
-        #         ipaddr="1.1.2.2",
-        #         resolutions=["720p"],
-        #         icon="phone",
-        #         supported_codecs=["h264", "vp8"],
-        #     ),
-        #     MhNetworkDeviceData(
-        #         name="Dell XPS 13",
-        #         hostname="aragorn-t3St._mirrorhall._tcp.local",
-        #         ipaddr="233.233.233.1",
-        #         resolutions=["1080p", "720p"],
-        #         icon="computer",
-        #         supported_codecs=["h264", "vp8"],
-        #     ),
-        #     MhNetworkDeviceData(
-        #         name="PineTab2",
-        #         hostname="pine-dEM0._mirrorhall._tcp.local",
-        #         ipaddr="",
-        #         resolutions=["720p"],
-        #         icon="tablet",
-        #         supported_codecs=["h264", "vp8"],
-        #     ),
-        # ]
-        # self.set_device_list(devices)
         self.set_device_list([])
+
+        # TODO: this conflicts with the GLib loop in some way
+        self._glib_update_device_list()
+        GLib.timeout_add_seconds(3, self._glib_update_device_list)
+
+    def _glib_update_device_list(self):
+        print("updating device list: ", self.net_device.device_list.values())
+        self.set_device_list( self.net_device.device_list.values() )
 
     # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
     def setup_video_player(self):
@@ -173,12 +152,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.listbox_devices.show()
 
         for device in devices:
-
-            item = MhDeviceItem()
-            item.set_device_name(device.name)
-            item.set_device_icon(device.icon)
-            item.set_device_info_1("{}".format(device.resolutions[0]))
-            #item.set_device_info_2("{}:{}".format(device.hostname, device.sink_port))
+            item = MhDeviceItem(device)
             item.set_spinning(False)
             item.set_active(False)
             item.connect("clicked", self.handle_toggle)
@@ -193,10 +167,8 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         is_connected = device[5] == "true"
         is_loading = device[6] == "true"
 
-        item = MhDeviceItem()
-        item.set_device_name(name)
-        item.set_device_icon(icon)
-        item.set_device_info_1("{} ({}), {}".format(ip, connection, resolution))
+        item = MhDeviceItem(device)
+        #item.set_device_info_1("{} ({}), {}".format(ip, connection, resolution))
         item.set_spinning(is_loading)
         item.set_active(is_connected)
         self.listbox_devices.append(item)
@@ -211,14 +183,19 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.listbox_devices.remove(self.listbox_devices.get_first_child())
 
     def handle_toggle(self, item):
-        print("Turned {} {}".format(item._device_name, "on" if item.get_active() else "off"))
+        device = item.device
+        print("Turned {} {}".format(device.name, "on" if item.get_active() else "off"))
 
-        name = item._device_name
         if item.get_active():
-            self.net_device.sink_connect(name)
-            self.dbus_device.start_stream("127.0.0.1", 480, 800)
+            self.net_device.sink_connect(device.name)
+            try: 
+                res = [int(x) for x in device.resolutions[0].split("x")]
+            except:
+                print("Error parsing resolution")
+                res = [1280, 720]
+            self.dbus_device.start_stream(device.hostname, device.port, res[0], res[1])
         else:
-            self.net_device.sink_disconnect(name)
+            self.net_device.sink_disconnect(device.name)
             self.dbus_device.stop_stream()
 
 

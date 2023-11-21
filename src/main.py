@@ -17,9 +17,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import sys
-import gi
-import subprocess
+import sys, subprocess, socket, gi
 
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
@@ -46,15 +44,6 @@ class MirrorhallApplication(Adw.Application):
         if self.gnome_settings_available():
             self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action)
 
-        # setup glib timeout for device list update - TODO: move to actual parent widget?
-        self._glib_update_device_list()
-        GLib.timeout_add_seconds(3, self._glib_update_device_list)
-
-    def _glib_update_device_list(self):
-        print("updating device list: ", self.net_device.device_list.values())
-        if self.props.active_window is not None:
-            self.props.active_window.set_device_list( self.net_device.device_list.values() )
-
     def do_activate(self):
         """Called when the application is activated.
 
@@ -64,6 +53,7 @@ class MirrorhallApplication(Adw.Application):
         win = self.props.active_window
         if not win:
             win = MirrorhallWindow(net_device=self.net_device, dbus_device=self.dbus_device, application=self)
+            #TODO?self.net_device.aux_device_list_cb = win._glib_update_device_list
         win.present()
 
     def on_about_action(self, widget, _):
@@ -111,17 +101,33 @@ class MirrorhallApplication(Adw.Application):
 
         def handle_click(button):
             host = entry.get_text()
-            # TODO: ping & validate host; show spinner until valid, just THEN negotiate and set res!
+            # TODO: port must be received by pinging remote device
+            def_port = 6901
+            # TODO: ping & validate host; just THEN negotiate and set res!
+            c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            c.settimeout(1)
+            try:
+                # TODO: why does this NOT fail e.g. if host = ""?
+                ip = socket.gethostbyname(host)
+                print("Trying to connect to %s (%s)"%(host, ip))
+                c.connect((ip, 6901))
+                c.close()
+                # TODO: check if it's a mirrorhall device, negotiate, etc.
+            except:
+                print("Can't connect to host")
+                entry.add_css_class("error")
+                return
 
-            virtual_width = 300
-            virtual_height = 300
-            # TODO: port must be inferred!
+            entry.remove_css_class("error")
+
+            virtual_width = 1920
+            virtual_height = 1080
             # TODO: add "sticky" device to shown list!
-            port = self.dbus_device.start_stream(host, virtual_width, virtual_height)
-            print('Streaming on port %d'%(port))
-            target_id = '%s:%d'%(host,port)
-            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, '??', '??', 'manual', '??')
-            self._glib_update_device_list()
+            self.dbus_device.start_stream(host, def_port, virtual_width, virtual_height)
+            print('Streaming on port %d'%def_port)
+            target_id = '%s:%d'%(host,def_port)
+            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, def_port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            self.props.active_window._glib_update_device_list()
             dialog.close()
 
         connect_button = Gtk.Button.new_with_label("Connect")

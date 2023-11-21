@@ -4,13 +4,12 @@
 from zeroconf import ServiceBrowser, Zeroconf, ServiceInfo, ServiceStateChange
 import subprocess, random, string, socket
 
-
 class MhNetworkDeviceData:
-    def __init__(self, name, hostname, ipaddr, resolutions, icon, supported_codecs) -> None:
+    def __init__(self, name, hostname, port, ipaddr, resolutions, icon, supported_codecs) -> None:
         self.name = name
         self.hostname = hostname
+        self.port = port
         self.ipaddr = ipaddr
-        self.sink_port = 6901
         self.resolutions = resolutions
         self.icon = icon
         self.supported_codecs = supported_codecs
@@ -18,13 +17,15 @@ class MhNetworkDeviceData:
 class MhNetworkDevice:
     def __init__(self) -> None:
         self.server = None
+        self.aux_device_list_cb = None
         self.device_list = {}
         random_nonce = "".join(random.choices(string.ascii_uppercase + string.ascii_lowercase + string.digits, k=4))
         self.instance_name = self.get_hostname() + "-" + random_nonce
         self.data = MhNetworkDeviceData(
             name = self.get_hostname(),
             hostname = self.instance_name,
-            ipaddr = "0.0.0.0",
+            port = 6901,
+            ipaddr = self.get_iface_ip(), # TODO: is this needed?
             resolutions = ["1920x1080", "1280x720", "640x480"],
             icon = "computer",
             supported_codecs = ["h264", "vp8", "vp9"],
@@ -55,10 +56,11 @@ class MhNetworkDevice:
                         is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
                         #TODO: icon = props[b"mh_device_icon"].decode("utf-8") if b"mh_device_icon" in props else "computer"
                         icon = "phone" if is_phone else "computer"
+                        port = int(props[b"mh_device_port"].decode("utf-8"))
                         supported_codecs = props[b"mh_device_supported_codecs"].decode("utf-8").split(",")
-                        new_device = MhNetworkDeviceData(name, hostname, ipaddr, resolutions, icon, supported_codecs)
+                        new_device = MhNetworkDeviceData(name, hostname, port, ipaddr, resolutions, icon, supported_codecs)
                         print("Resolved a new service: " + name)
-                        print("  host: " + hostname)
+                        print("  host: " + hostname + ":" + str(port) + " (" + str(ipaddr) + ")")
                         print("  addresses: " + str(info.addresses))
                         print("  object: " + str(new_device))
                         print("  properties: " + str(props))
@@ -71,6 +73,9 @@ class MhNetworkDevice:
                 pass
         else:
             print("Unknown state change: " + str(state_change))
+        
+        if self.aux_device_list_cb:
+            self.aux_device_list_cb()
 
 
 
@@ -79,14 +84,16 @@ class MhNetworkDevice:
         info = ServiceInfo(
             "_mirrorhall._tcp.local.",
             self.instance_name + "._mirrorhall._tcp.local.",
-            addresses=[socket.inet_aton("0.0.0.0")],
+            addresses=[socket.inet_aton(self.data.ipaddr)],
             port=5200,
             properties={
                 "mh_device_name": self.data.name,
                 "mh_device_hostname": self.data.hostname,
+                "mh_device_port": str(self.data.port),
                 "mh_device_resolutions": ",".join(self.data.resolutions),
-                "mh_devicstreame_icon": self.data.icon,
+                #"mh_device_icon": self.data.icon,
                 "mh_device_supported_codecs": ",".join(self.data.supported_codecs),
+                "mh_device_version": "0.1-alpha",
             },
         )
         self.zeroconf.register_service(info)

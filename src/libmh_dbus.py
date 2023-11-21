@@ -26,7 +26,7 @@ class DBusStreamer:
 
     # Start stream
     # Return { id : pipeline }
-    def start_stream(self, host, virtual_width, virtual_height):
+    def start_stream(self, host, port, virtual_width, virtual_height):
         def drain_pipeline():
             print("pipeline: " + str(self.pipeline))
             if self.pipeline is not None:
@@ -49,7 +49,7 @@ class DBusStreamer:
             bitrate = 5000 # TODO: tune ideally
             node_id = parameters[0]
             self.pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! x264enc tune=zerolatency bitrate=%d speed-preset=superfast ! rtph264pay ! udpsink host=%s port=%d'%(
-                node_id, format_element, bitrate, host, self.port_sink))
+                node_id, format_element, bitrate, host, port))
             self.pipeline.get_bus().connect('message', on_message)
             self.pipeline.set_state(Gst.State.PLAYING)
 
@@ -116,8 +116,7 @@ class DBusStreamer:
             None)
 
         self.session.call_sync("Start", None, Gio.DBusCallFlags.NONE, -1, None)
-        print('\n========== ⚠️  Now streaming to %s:%d. ⚠️  =========='%(host, self.port_sink))
-        return self.port_sink
+        print('\n========== ⚠️  Now streaming to %s:%d. ⚠️  =========='%(host, port))
 
     def stop_stream(self):
         try:
