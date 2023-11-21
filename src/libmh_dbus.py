@@ -48,7 +48,7 @@ class DBusStreamer:
             # sender id -> sender_object.
             bitrate = 5000 # TODO: tune ideally
             node_id = parameters[0]
-            self.pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! queue ! x264enc tune=zerolatency bitrate=%d speed-preset=superfast ! queue ! rtph264pay pt=96 ! queue ! udpsink host=%s port=%d'%(
+            self.pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! clockoverlay ! queue ! x264enc tune=zerolatency bitrate=%d speed-preset=superfast ! queue ! rtph264pay pt=96 ! queue ! udpsink host=%s port=%d'%(
                 node_id, format_element, bitrate, host, port))
             self.pipeline.get_bus().connect('message', on_message)
             self.pipeline.set_state(Gst.State.PLAYING)
@@ -159,6 +159,7 @@ class GstWidget(Gtk.Box):
 
     def _on_realize(self, widget):
         port = 6901 # TODO!
+        # TODO: vah264dec?
         self._bin = Gst.parse_bin_from_description('udpsrc port=%d caps=\"application/x-rtp, media=(string)video, clock-rate=(int)90000, payload=(int)96, encoding-name=(string)H264\" ! rtph264depay ! queue ! avdec_h264 ! queue'%(port), True)
         pipeline = Gst.Pipeline()
         # TODO: sync=false?

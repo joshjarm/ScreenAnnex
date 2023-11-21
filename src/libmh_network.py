@@ -51,7 +51,7 @@ class MhNetworkDevice:
                     if b"mh_device_hostname" in props.keys():
                         name = props[b"mh_device_name"].decode("utf-8")
                         hostname = info.server
-                        ipaddr = info.addresses[0]
+                        ipaddr = socket.inet_ntoa(info.addresses[0])
                         resolutions = props[b"mh_device_resolutions"].decode("utf-8").split(",")
                         is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
                         #TODO: icon = props[b"mh_device_icon"].decode("utf-8") if b"mh_device_icon" in props else "computer"

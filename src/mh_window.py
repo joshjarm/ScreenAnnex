@@ -16,7 +16,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
-import gi
+import gi, socket
 gi.require_version('GstVideo', '1.0')
 gi.require_version('Gst', '1.0')
 gi.require_version('Gtk', '4.0')
@@ -193,7 +193,8 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             except:
                 print("Error parsing resolution")
                 res = [1280, 720]
-            self.dbus_device.start_stream(device.hostname, device.port, res[0], res[1])
+            print("Connecting to host {} ({}:{})".format(device.hostname, device.ipaddr, device.port))
+            self.dbus_device.start_stream(device.ipaddr, device.port, res[0], res[1])
         else:
             self.net_device.sink_disconnect(device.name)
             self.dbus_device.stop_stream()
