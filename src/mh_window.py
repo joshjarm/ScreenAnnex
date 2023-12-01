@@ -55,6 +55,10 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
         self.setup_callbacks()
 
+        # TODO: this conflicts with the GLib loop in some way
+        self._glib_update_device_list()
+        GLib.timeout_add_seconds(2, self._glib_update_device_list)
+
     def setup_callbacks(self):
         self.switch_role.connect("clicked", self.switch_role_cb)
         self.btn_fullscreen.connect("clicked", self.btn_fullscreen_cb)
@@ -63,13 +67,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.video_player.add_controller(gesture)
         self.set_device_list([])
 
-        # TODO: this conflicts with the GLib loop in some way
-        self._glib_update_device_list()
-        GLib.timeout_add_seconds(3, self._glib_update_device_list)
-
     def _glib_update_device_list(self):
-        print("updating device list: ", self.net_device.device_list.values())
         self.set_device_list( self.net_device.device_list.values() )
+        return True # required to start again
 
     # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
     def setup_video_player(self):
@@ -115,7 +115,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.net_device.mdns_start_announce()
             self.net_device.mdns_stop_discover()
             self.net_device.http_start_server()
-            self.dbus_device.stop_stream()
+            self.dbus_device.stop_all_streams()
             self.server_ip_list.set_markup("Reachable as <b>{}</b> in your local network".format(self.net_device.get_iface_ip()))
 
             self.main_view.set_visible_child_name("server_view")
@@ -143,7 +143,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     def set_device_list(self, devices):
         self.clear_device_list()
-        # add new items
+        
         if devices is None or len(devices) == 0:
             self.spinner.show()
             self.listbox_devices.hide()
@@ -153,29 +153,10 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
         for device in devices:
             item = MhDeviceItem(device)
-            item.set_spinning(False)
-            item.set_active(False)
+            # TODO: item.set_spinning(True) if connecting
+            item.set_active(self.dbus_device.is_streaming(device))
             item.connect("clicked", self.handle_toggle)
             self.listbox_devices.append(item)
-
-    def add_device(self, device):
-        name = device[0]
-        ip = device[1]
-        resolution = device[2]
-        connection = device[3]
-        icon = device[4]
-        is_connected = device[5] == "true"
-        is_loading = device[6] == "true"
-
-        item = MhDeviceItem(device)
-        #item.set_device_info_1("{} ({}), {}".format(ip, connection, resolution))
-        item.set_spinning(is_loading)
-        item.set_active(is_connected)
-        self.listbox_devices.append(item)
-
-    def remove_device(self, device):
-        # TODO
-        pass
 
     def clear_device_list(self):
         # remove all existing items
@@ -194,9 +175,10 @@ class MirrorhallWindow(Adw.ApplicationWindow):
                 print("Error parsing resolution")
                 res = [1280, 720]
             print("Connecting to host {} ({}:{})".format(device.hostname, device.ipaddr, device.port))
-            self.dbus_device.start_stream(device.ipaddr, device.port, res[0], res[1])
+            self.dbus_device.start_stream(device, res[0], res[1])
         else:
             self.net_device.sink_disconnect(device.name)
-            self.dbus_device.stop_stream()
+            self.dbus_device.stop_stream(device)
+
 
 

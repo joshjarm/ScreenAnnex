@@ -32,7 +32,9 @@ class MirrorhallApplication(Adw.Application):
     """The main application singleton class."""
 
     def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer):
-        super().__init__(application_id='eu.nokun.MirrorHall',
+        #from random import random
+        #cache_buster = int(random() * 100) # debug! to launch many instances
+        super().__init__(application_id='eu.nokun.MirrorHall',#+str(cache_buster),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
         self.net_device = net_device
@@ -53,7 +55,6 @@ class MirrorhallApplication(Adw.Application):
         win = self.props.active_window
         if not win:
             win = MirrorhallWindow(net_device=self.net_device, dbus_device=self.dbus_device, application=self)
-            #TODO?self.net_device.aux_device_list_cb = win._glib_update_device_list
         win.present()
 
     def on_about_action(self, widget, _):
@@ -120,13 +121,17 @@ class MirrorhallApplication(Adw.Application):
 
             entry.remove_css_class("error")
 
-            virtual_width = 1920
-            virtual_height = 1080
-            # TODO: add "sticky" device to shown list!
-            self.dbus_device.start_stream(host, def_port, virtual_width, virtual_height)
-            print('Streaming on port %d'%def_port)
             target_id = '%s:%d'%(host,def_port)
-            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, def_port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            device = MhNetworkDeviceData(target_id, host, def_port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            self.net_device.device_list[id] = device
+
+            virtual_width = 1280
+            virtual_height = 720
+            # TODO: add "sticky" device to shown list!
+            self.dbus_device.start_stream(device, virtual_width, virtual_height)
+            print('Streaming on port %d'%def_port)
+
+            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, def_port, ip, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
             self.props.active_window._glib_update_device_list()
             dialog.close()
 
@@ -196,6 +201,7 @@ def main(version):
     # net_device.mdns_start_announce()
     app = MirrorhallApplication(net_device, dbus_device)
     return app.run(sys.argv)
+
 
 
 

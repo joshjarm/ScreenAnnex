@@ -17,7 +17,6 @@ class MhNetworkDeviceData:
 class MhNetworkDevice:
     def __init__(self) -> None:
         self.server = None
-        self.aux_device_list_cb = None
         self.device_list = {}
         random_nonce = "".join(random.choices(string.ascii_uppercase + string.ascii_lowercase + string.digits, k=4))
         self.instance_name = self.get_hostname() + "-" + random_nonce
@@ -38,8 +37,8 @@ class MhNetworkDevice:
         self.browser = ServiceBrowser(self.zeroconf, "_mirrorhall._tcp.local.", handlers=[self.on_service_state_change])
     
     def mdns_stop_discover(self):
-        pass#self.browser.cancel()
-        #DEBUG, uncomment self.device_list = {}
+        self.browser.cancel()
+        self.device_list = {}
 
     def on_service_state_change(self, zeroconf, service_type, name, state_change):
         print("on_service_state_change ")
@@ -48,8 +47,8 @@ class MhNetworkDevice:
             if info:
                 props = info.properties
                 if props:
-                    if b"mh_device_hostname" in props.keys():
-                        name = props[b"mh_device_name"].decode("utf-8")
+                    if b"mh_device_hostname" in props.keys(): # and if not equal to this device :)
+                        dname = props[b"mh_device_name"].decode("utf-8")
                         hostname = info.server
                         ipaddr = socket.inet_ntoa(info.addresses[0])
                         resolutions = props[b"mh_device_resolutions"].decode("utf-8").split(",")
@@ -58,8 +57,8 @@ class MhNetworkDevice:
                         icon = "phone" if is_phone else "computer"
                         port = int(props[b"mh_device_port"].decode("utf-8"))
                         supported_codecs = props[b"mh_device_supported_codecs"].decode("utf-8").split(",")
-                        new_device = MhNetworkDeviceData(name, hostname, port, ipaddr, resolutions, icon, supported_codecs)
-                        print("Resolved a new service: " + name)
+                        new_device = MhNetworkDeviceData(dname, hostname, port, ipaddr, resolutions, icon, supported_codecs)
+                        print("Resolved a new service: " + dname)
                         print("  host: " + hostname + ":" + str(port) + " (" + str(ipaddr) + ")")
                         print("  addresses: " + str(info.addresses))
                         print("  object: " + str(new_device))
@@ -69,13 +68,11 @@ class MhNetworkDevice:
             print("Removed a service: " + name)
             try:
                 del self.device_list[name]
+                # TODO: should disconnect before removing?
             except:
                 pass
         else:
             print("Unknown state change: " + str(state_change))
-        
-        if self.aux_device_list_cb:
-            self.aux_device_list_cb()
 
 
 
@@ -147,3 +144,4 @@ class MhNetworkDevice:
     def sink_disconnect(self, sink_name):
         print("TODO: report disconnection with ",sink_name)
         pass
+
