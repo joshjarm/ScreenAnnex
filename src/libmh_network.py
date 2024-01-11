@@ -16,6 +16,7 @@ class MhNetworkDeviceData:
 
 class MhNetworkDevice:
     def __init__(self) -> None:
+        self.resolutions = ["1280x720"]
         self.server = None
         self.device_list = {}
         random_nonce = "".join(random.choices(string.ascii_uppercase + string.ascii_lowercase + string.digits, k=4))
@@ -25,12 +26,17 @@ class MhNetworkDevice:
             hostname = self.instance_name,
             port = 6901,
             ipaddr = self.get_iface_ip(), # TODO: is this needed?
-            resolutions = ["1920x1080", "1280x720", "640x480"],
+            resolutions = self.resolutions,
             icon = "computer",
             supported_codecs = ["h264", "vp8", "vp9"],
         )
 
         self.zeroconf = Zeroconf()
+
+    def set_resolutions(self, resolutions):
+        self.data.resolutions = resolutions
+        print("Resolution updated to ", resolutions)
+        # TODO: update service props if it's announcing right now?
 
     # TODO: make async/non
     def mdns_start_discover(self):
@@ -44,6 +50,7 @@ class MhNetworkDevice:
         print("on_service_state_change ")
         if state_change is ServiceStateChange.Added:
             info = zeroconf.get_service_info(service_type, name)
+            print("New service: " + name)
             if info:
                 props = info.properties
                 if props:
@@ -144,4 +151,3 @@ class MhNetworkDevice:
     def sink_disconnect(self, sink_name):
         print("TODO: report disconnection with ",sink_name)
         pass
-

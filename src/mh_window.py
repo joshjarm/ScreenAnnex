@@ -116,7 +116,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.net_device.mdns_stop_discover()
             self.net_device.http_start_server()
             self.dbus_device.stop_all_streams()
-            self.server_ip_list.set_markup("Reachable as <b>{}</b> in your local network".format(self.net_device.get_iface_ip()))
+            self.server_ip_list.set_markup("Reachable as <b>{}</b> on port <b>{}</b>".format(self.net_device.get_iface_ip(), 6901))
 
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
@@ -178,7 +178,4 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.dbus_device.start_stream(device, res[0], res[1])
         else:
             self.net_device.sink_disconnect(device.name)
-            self.dbus_device.stop_stream(device)
-
-
-
+            self.dbus_device.stop_stream(device.ipaddr, device.port)

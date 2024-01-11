@@ -17,12 +17,12 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-import sys, subprocess, socket, gi
+import sys, subprocess, socket, gi, random, os
 
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
-from gi.repository import Gtk, Gio, Adw, GLib
+from gi.repository import Gtk, Gdk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
 from .libmh_network import MhNetworkDevice, MhNetworkDeviceData
 from .libmh_dbus import DBusStreamer
@@ -31,10 +31,9 @@ from .libmh_dbus import DBusStreamer
 class MirrorhallApplication(Adw.Application):
     """The main application singleton class."""
 
-    def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer):
-        #from random import random
-        #cache_buster = int(random() * 100) # debug! to launch many instances
-        super().__init__(application_id='eu.nokun.MirrorHall',#+str(cache_buster),
+    def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer, debug = False):
+        session_id = '-sess'+str(random.random() * 1000) if debug else ''# to launch many instances at the same time
+        super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
         self.net_device = net_device
@@ -56,6 +55,7 @@ class MirrorhallApplication(Adw.Application):
         if not win:
             win = MirrorhallWindow(net_device=self.net_device, dbus_device=self.dbus_device, application=self)
         win.present()
+        self._update_resolutions(win.get_surface())
 
     def on_about_action(self, widget, _):
         """Callback for the app.about action."""
@@ -78,6 +78,7 @@ class MirrorhallApplication(Adw.Application):
         dialog = Gtk.Dialog(title="Teleport", transient_for=self.props.active_window)
         dialog.set_modal(True)
         dialog.set_default_response(Gtk.ResponseType.OK)
+        dialog.set_resizable(False)
         # use header bar instead of title bar
         header_bar = Gtk.HeaderBar()
         # hide the close button
@@ -86,52 +87,68 @@ class MirrorhallApplication(Adw.Application):
 
 
         content_area = dialog.get_content_area()
-        label = Gtk.Label.new("Make sure the mirror is reachable (e.g. on UDP)")
-        entry = Gtk.Entry()
-        entry.set_placeholder_text("IP address of the mirror")
-        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
         container_box.set_margin_top(20)
         container_box.set_margin_bottom(20)
         container_box.set_margin_start(20)
         container_box.set_margin_end(20)
+        label = Gtk.Label.new("Make sure the mirror is reachable (e.g. on UDP)")
         container_box.append(label)
-        container_box.append(entry)
+        host_entry = Gtk.Entry()
+        host_entry.set_placeholder_text("IP address")
+        host_entry.set_hexpand(True)
+        port_entry = Gtk.Entry()
+        port_entry.set_text("6901")
+        port_entry.set_placeholder_text("port")
+        port_entry.set_input_purpose(Gtk.InputPurpose.NUMBER)
+        port_entry.set_hexpand(False)
+        port_entry.set_max_width_chars(5)
+        entry_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        entry_box.add_css_class("linked")
+        entry_box.append(host_entry)
+        entry_box.append(port_entry)
+        container_box.append(entry_box)
         content_area.append(container_box)
 
 
 
         def handle_click(button):
-            host = entry.get_text()
-            # TODO: port must be received by pinging remote device
-            def_port = 6901
-            # TODO: ping & validate host; just THEN negotiate and set res!
+            host_entry.remove_css_class("error")
+            port_entry.remove_css_class("error")
+
+            try:
+                port = int(port_entry.get_text())
+            except:
+                port_entry.add_css_class("error")
+                return
+
+            # TODO: ping & validate host+port; just THEN negotiate and set res!
             c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             c.settimeout(1)
             try:
+                host = host_entry.get_text()
                 # TODO: why does this NOT fail e.g. if host = ""?
                 ip = socket.gethostbyname(host)
                 print("Trying to connect to %s (%s)"%(host, ip))
-                c.connect((ip, 6901))
+                c.connect((ip, port))
                 c.close()
                 # TODO: check if it's a mirrorhall device, negotiate, etc.
             except:
                 print("Can't connect to host")
-                entry.add_css_class("error")
+                host_entry.add_css_class("error")
                 return
 
-            entry.remove_css_class("error")
-
-            target_id = '%s:%d'%(host,def_port)
-            device = MhNetworkDeviceData(target_id, host, def_port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            target_id = '%s:%d'%(host,port)
+            device = MhNetworkDeviceData(target_id, host, port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
             self.net_device.device_list[id] = device
 
             virtual_width = 1280
             virtual_height = 720
             # TODO: add "sticky" device to shown list!
             self.dbus_device.start_stream(device, virtual_width, virtual_height)
-            print('Streaming on port %d'%def_port)
+            print('Streaming on port %d'%port)
 
-            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, def_port, ip, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, port, ip, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
             self.props.active_window._glib_update_device_list()
             dialog.close()
 
@@ -188,6 +205,22 @@ class MirrorhallApplication(Adw.Application):
         if shortcuts:
             self.set_accels_for_action(f"app.{name}", shortcuts)
 
+    # e.g. #["1920x1080", "1280x720", "640x480"],
+    # TODO: is this correct?
+    def _update_resolutions(self, surface):
+        display = Gdk.Display.get_default()
+        monitor = display.get_monitor_at_surface(surface)
+        scale_factor = monitor.get_scale_factor()
+        geometry = monitor.get_geometry()
+        x = geometry.width * scale_factor
+        y = geometry.height * scale_factor
+
+        self.net_device.set_resolutions([
+            "{}x{}".format(x,y),
+            "{}x{}".format(int(x*2/3),int(y*2/3)), # hardcoded lower-res stream
+            "{}x{}".format(int(x/2),int(y/2)) # hardcoded half-res stream
+        ])
+
 
 """The application's entry point."""
 def main(version):
@@ -199,8 +232,14 @@ def main(version):
 
     print("mirrorhall: Backend loaded.")
     # net_device.mdns_start_announce()
-    app = MirrorhallApplication(net_device, dbus_device)
+
+    debug = os.getenv("MH_MULTI")
+    if debug:
+        print("Running in debug mode (multiple instances possible)")
+
+    app = MirrorhallApplication(net_device, dbus_device, debug)
     return app.run(sys.argv)
+
 
 
 

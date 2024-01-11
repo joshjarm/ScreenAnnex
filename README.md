@@ -1,3 +1,9 @@
-# mirrorhall
+# MirrorHall 
+A low-latency virtual display app for GNOME
 
-A description of this project.
+## To Do
+
+Some things block us from release:
+
+- proper handling of ports (incl. negotiation) and screen resolution,
+- configurability and negotiation of codecs, etc.

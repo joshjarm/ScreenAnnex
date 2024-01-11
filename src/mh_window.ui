@@ -62,7 +62,7 @@
                     </child>
                     <child>
                       <object class="GtkLabel" id="sublabel">
-                        <property name="label">If you're lucky, you'll get some nearby displays here</property>
+                        <property name="label">If you're lucky, you'll see some nearby displays here</property>
                         <property name="vexpand">false</property>
                         <style>
                         </style>
