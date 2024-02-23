@@ -27,47 +27,51 @@ class DBusStreamer:
             del self.sessions["%s:%d"%(host, port)]
 
     def get_session(self, host, port):
-        return self.sessions["%s:%d"%(host, port)]['session'] if "%s:%d"%(host, port) in self.sessions and 'session' in self.sessions["%s:%d"%(host, port)] else None
-    def get_pipeline(self, host, port):
-        return self.sessions["%s:%d"%(host, port)]['pipeline'] if "%s:%d"%(host, port) in self.sessions and 'pipeline' in self.sessions["%s:%d"%(host, port)] else None
-
+        d = self.sessions["%s:%d"%(host, port)] if "%s:%d"%(host, port) in self.sessions else {}
+        return ( d['session'] if 'session' in d else None, d['pipeline'] if 'pipeline' in d else None)
 
     def is_streaming(self, device):
-        return self.get_pipeline(device.ipaddr, device.port) is not None #\
-           #and self.get_pipeline(device.ipaddr, device.port).get_state(0)[1] == Gst.State.PLAYING
+        return self.get_session(device.ipaddr, device.port)[1] is not None #\
+           #and self.get_session(device.ipaddr, device.port)[1].get_state(0)[1] == Gst.State.PLAYING
 
     def start_pipeline(self, host, port, node_id, format_element, bitrate):
         def on_message(bus, message):
             type = message.type
-            print("message on pipeline " + str(self.get_pipeline(host, port)) + " received of type %s"%type)
+            print("message on pipeline " + str(self.get_session(host, port)[1]) + " received of type %s"%type)
             if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
-                #self.drain_pipeline(host, port)
+                #self.stop_stream(host, port)
                 print("stopping")
                 self.stop_stream(host, port)
 
-        pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! clockoverlay ! queue ! x264enc tune=zerolatency bitrate=%d speed-preset=ultrafast ! queue ! rtph264pay pt=96 ! queue ! udpsink host=%s port=%d'%(
-            node_id, format_element, bitrate, host, port))
+        pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! clockoverlay ! queue ! x264enc tune=zerolatency speed-preset=ultrafast ! queue ! rtph264pay ! queue ! udpsink host=%s port=%d'%(
+            node_id, format_element, host, port))
         pipeline.get_bus().connect('message', on_message)
         pipeline.set_state(Gst.State.PLAYING)
 
-        self.drain_pipeline(host, port)
+        #if self.get_session(host, port)[0]:
+        #    self.stop_stream(host, port)
+
         self._init_session(host, port)
         self.sessions["%s:%d"%(host, port)]['pipeline'] = pipeline
 
-    def drain_pipeline(self, host, port):
-        pipeline = self.get_pipeline(host, port)
+    def stop_stream(self, host, port):
+        (session, pipeline) = self.get_session(host, port)
         if pipeline is not None:
             print("draining pipeline")
             pipeline.send_event(Gst.Event.new_eos())
             pipeline.set_state(Gst.State.NULL)
 
-        # session = self.get_session(host, port)
-        # TODO: stop session?
-
+        if session:
+            session.call_sync("Stop", None, Gio.DBusCallFlags.NONE, -1, None)
+        print("stream: stopped session %s"%session)
+        #self.sessions["%s:%d"%(host, port)]['session'] = session
         self._del_session(host, port)
 
     def start_session(self, host, port, session_path):
         # TODO: terminate existing before starting new!
+        if self.get_session(host, port):
+            self.stop_stream(host, port)
+
         self._init_session(host, port)
 
         session = Gio.DBusProxy.new_for_bus_sync(
@@ -94,6 +98,9 @@ class DBusStreamer:
         host = device.ipaddr # TODO: add resolver for hostname instead?
         port = self.port_sink
         
+        if self.get_session(host, port)[0]:
+            self.stop_stream(host, port)
+
         format_element = "video/x-raw,max-framerate=30/1,width=%d,height=%d !"%(virtual_width, virtual_height)
         def on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             print("pipewire stream added", connection, format_element, host, self.port_sink)
@@ -130,7 +137,6 @@ class DBusStreamer:
             "org.gnome.Mutter.ScreenCast.Stream",
             None)
 
-        self.drain_pipeline(host, port)
 
         dbus_connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
         dbus_connection.signal_subscribe(
@@ -146,24 +152,8 @@ class DBusStreamer:
         session.call_sync("Start", None, Gio.DBusCallFlags.NONE, -1, None)
         print('\n========== ⚠️  Now streaming to %s:%d. ⚠️  =========='%(host, port))
 
-    # TODO: adapt to many sinks
-    def stop_stream(self, ipaddr, port):
-        try:
-            session = self.get_session(ipaddr, port)
-            session.call_sync("Stop", None, Gio.DBusCallFlags.NONE, -1, None)
-            print("stream: stopped session %s"%session)
-        except Exception as e:
-            print("stream: can't stop (probably dead or never started)")
-        try:
-            self.drain_pipeline(ipaddr, port)
-            print("stream: drained")
-        except Exception as e:
-            print("stream: can't drain (probably dead or never started)")
-        self._del_session(ipaddr, port)
-
     def stop_all_streams(self):
-        #  TODO: call stop_stream  on all active sessions and remove
-        self.sessions = {}
+        pass#  TODO: call stop_stream  on all active sessions and remove
 
     def on_message(bus, message):
         type = message.type
@@ -184,8 +174,9 @@ class GstWidget(Gtk.Box):
     def _on_realize(self, widget):
         port = 6901 # TODO!
         # TODO: vah264dec?
-        self._bin = Gst.parse_bin_from_description('udpsrc port=%d caps=\"application/x-rtp, media=(string)video, clock-rate=(int)90000, payload=(int)96, encoding-name=(string)H264\" ! rtph264depay ! queue ! vah264dec ! queue'%(port), True)
+        self._bin = Gst.parse_bin_from_description('udpsrc port=%d caps=\"application/x-rtp, payload=(int)96, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264\" ! queue ! rtph264depay ! queue ! decodebin ! queue ! videoconvert '%(port), True)
         pipeline = Gst.Pipeline()
+        pipeline.get_bus().connect('message', self._on_message)
         # TODO: sync=false?
         gtksink = pipeline.get_factory().make('clappersink')
         pipeline.add(self._bin)
@@ -195,7 +186,6 @@ class GstWidget(Gtk.Box):
         self.prepend(gtksink.props.widget)
         gtksink.props.widget.show()
         # Start the video
-        pipeline.get_bus().connect('message', self._on_message)
         pipeline.set_state(Gst.State.PLAYING)
 
     # Kill pipeline when widget is destroyed.
