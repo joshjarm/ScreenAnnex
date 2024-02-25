@@ -30,9 +30,10 @@ mirrorhall_sources = [
   '__init__.py',
   'main.py',
   'mh_device_item.py',
+  'mh_player.py',
   'mh_window.py',
-  'libmh_network.py',
-  'libmh_dbus.py',
+  'libbrokecast.py',
+  'libmirrormaker.py',
 ]
 
 install_data(mirrorhall_sources, install_dir: moduledir)

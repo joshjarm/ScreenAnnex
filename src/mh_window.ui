@@ -49,9 +49,10 @@
                 <property name="child">
                   <object class="GtkBox" id="client_view">
                     <property name="orientation">vertical</property>
-                    <property name="valign">center</property>
                     <property name="halign">fill</property>
                     <property name="hexpand">true</property>
+                    <property name="vexpand">true</property>
+                    <property name="spacing">10</property>
                     <child>
                       <object class="GtkLabel" id="label">
                         <property name="label">Welcome back</property>
@@ -139,7 +140,7 @@
                         <property name="halign">fill</property>
                         <property name="vexpand">true</property>
                         <property name="hexpand">true</property>
-                        <property name="spacing">40</property>
+                        <property name="spacing">30</property>
                         <property name="orientation">vertical</property>
                         <style>
                           <class name="server-view"/>
@@ -222,15 +223,15 @@
         <section>
           <item>
             <attribute name="label" translatable="yes">_1080p</attribute>
-            <attribute name="action">app.set-res('1080')</attribute>
+            <attribute name="action">app.set-max-res('1080')</attribute>
           </item>
           <item>
             <attribute name="label" translatable="yes">_720p</attribute>
-            <attribute name="action">app.set-res('720')</attribute>
+            <attribute name="action">app.set-max-res('720')</attribute>
           </item>
           <item>
             <attribute name="label" translatable="yes">_480p</attribute>
-            <attribute name="action">app.set-res('480')</attribute>
+            <attribute name="action">app.set-max-res('480')</attribute>
           </item>
         </section>
       </submenu>

@@ -22,8 +22,9 @@ gi.require_version('Gst', '1.0')
 gi.require_version('Gtk', '4.0')
 from gi.repository import Adw, Gtk, GLib
 from .mh_device_item import MhDeviceItem
-from .libmh_network import MhNetworkDevice
-from .libmh_dbus import DBusStreamer, GstWidget
+from .libbrokecast import MirrorNetworkService
+from .libmirrormaker import MirrorDBusService
+from .mh_player import GstMirrorWidget
 
 @Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_window.ui')
 class MirrorhallWindow(Adw.ApplicationWindow):
@@ -44,20 +45,18 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     listbox_devices = Gtk.Template.Child()
     mh_device_item = Gtk.Template.Child()
     toast_overlay = Gtk.Template.Child()
-    
     toast = Adw.Toast(title="Click anywhere to exit fullscreen")
 
-    def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer, **kwargs):
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, **kwargs):
         super().__init__(**kwargs)
 
-        self.net_device = net_device
-        self.dbus_device = dbus_device
+        self.net_service = net_service
+        self.dbus_service = dbus_service
+        self.res_limit = 1080
 
         self.setup_callbacks()
-
-        # TODO: this conflicts with the GLib loop in some way
         self._glib_update_device_list()
-        GLib.timeout_add_seconds(2, self._glib_update_device_list)
+        GLib.timeout_add_seconds(1, self._glib_update_device_list)
 
     def setup_callbacks(self):
         self.switch_role.connect("clicked", self.switch_role_cb)
@@ -68,12 +67,12 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.set_device_list([])
 
     def _glib_update_device_list(self):
-        self.set_device_list( self.net_device.device_list.values() )
+        self.set_device_list(self.net_service.device_list.values())
         return True # required to start again
 
     # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
     def setup_video_player(self):
-        player = GstWidget()
+        player = GstMirrorWidget()
         #player.connect('clicked', self.btn_fullscreen_cb)
         while self.video_player.get_first_child():
             self.video_player.remove(self.video_player.get_first_child())
@@ -112,27 +111,23 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             print("Switching role to server - start announcing mDNS")
             # TODO - calling asynchronously would be better for the UI
             self.setup_video_player()
-            self.net_device.mdns_start_announce()
-            self.net_device.mdns_stop_discover()
-            self.net_device.http_start_server()
-            self.dbus_device.stop_all_streams()
-            self.server_ip_list.set_markup("Reachable as <b>{}</b> on port <b>{}</b>".format(self.net_device.get_iface_ip(), 6901))
+            self.net_service.mdns_start_announce()
+            self.net_service.mdns_stop_discover()
+            self.dbus_service.stop_all_streams()
+            self.server_ip_list.set_markup("Reachable as <b>{}</b> on port <b>{}</b>".format(self.net_service.get_iface_ip(), 6901))
 
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
             # add fancy animation to outer box
             self.outer_box.add_css_class("psychedelic-bg")
 
-            # self.net_device.sink_disconnect_all()
             # # TODO: remove devices from connected list
-            # self.set_device_list(self.net_device.get_devices())
+            # self.set_device_list(self.net_service.get_devices())
 
         else:
             print("Switching role to client - stop announcing mDNS")
-            self.net_device.mdns_stop_announce()
-            self.net_device.mdns_start_discover()
-            self.net_device.http_stop_server()
-            #self.dbus_device.stop_sink_mode()
+            self.net_service.mdns_stop_announce()
+            self.net_service.mdns_start_discover()
 
             self.main_view.set_visible_child_name("client_view")
             self.switch_role.set_label("Turn Into a Mirror")
@@ -154,7 +149,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         for device in devices:
             item = MhDeviceItem(device)
             # TODO: item.set_spinning(True) if connecting
-            item.set_active(self.dbus_device.is_streaming(device))
+            item.set_active(self.dbus_service.is_streaming(device))
             item.connect("clicked", self.handle_toggle)
             self.listbox_devices.append(item)
 
@@ -168,14 +163,16 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         print("Turned {} {}".format(device.name, "on" if item.get_active() else "off"))
 
         if item.get_active():
-            self.net_device.sink_connect(device.name)
             try: 
-                res = [int(x) for x in device.resolutions[0].split("x")]
+                for res_current in device.resolutions:
+                    res = [int(x) for x in res_current.split("x")]
+                    if res[0] <= self.res_limit or res[1] <= self.res_limit:
+                        break
+                    # will pick the lowest above otherwise
             except:
                 print("Error parsing resolution")
                 res = [1280, 720]
             print("Connecting to host {} ({}:{})".format(device.hostname, device.ipaddr, device.port))
-            self.dbus_device.start_stream(device, res[0], res[1])
+            self.dbus_service.start_stream(device, res[0], res[1])
         else:
-            self.net_device.sink_disconnect(device.name)
-            self.dbus_device.stop_stream(device.ipaddr, device.port)
+            self.dbus_service.stop_stream(device.ipaddr, device.port)

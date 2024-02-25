@@ -1,13 +1,14 @@
-#!/usr/bin/python3
-# DBus interface for Mutter screencast
+'''
+DBus interface for Mutter screencast
+'''
 
 import gi
 gi.require_version('Gst', '1.0')
-from gi.repository import Gst, GLib, Gio, Gtk
+from gi.repository import Gst, GLib, Gio
 #from dbus.mainloop.glib import DBusGMainLoop
 
 
-class DBusStreamer:
+class MirrorDBusService:
     # Several outgoing streams can exist, we identify them as { port : { pipeline, session } }
     sessions = {}
     # 6900 = base port (HTTP); 6901+: negotiated sink ports (increment if not available)
@@ -160,50 +161,3 @@ class DBusStreamer:
         print("message received of type %s"%type)
         if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
             print("DEBUG: terminating pipeline")
-    
-
-# TODO: originally from here (https://riptutorial.com/gtk3/example/24777/embed-a-video-in-a-gtk-window-in-python3), fix and adapt
-# TODO: remove and use gtk-widgets-rs's '
-class GstWidget(Gtk.Box):
-    def __init__(self):
-        super(GstWidget, self).__init__()
-        # Only setup the widget after the window is shown.
-        self.connect('realize', self._on_realize)
-        self.connect('destroy', self._on_destroy)
-
-    def _on_realize(self, widget):
-        port = 6901 # TODO!
-        # TODO: vah264dec?
-        self._bin = Gst.parse_bin_from_description('udpsrc port=%d caps=\"application/x-rtp, payload=(int)96, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264\" ! queue ! rtph264depay ! queue ! decodebin ! queue ! videoconvert '%(port), True)
-        pipeline = Gst.Pipeline()
-        pipeline.get_bus().connect('message', self._on_message)
-        # TODO: sync=false?
-        gtksink = pipeline.get_factory().make('clappersink')
-        pipeline.add(self._bin)
-        pipeline.add(gtksink)
-        # Link the pipeline to the sink that will display the video.
-        self._bin.link(gtksink)
-        self.prepend(gtksink.props.widget)
-        gtksink.props.widget.show()
-        # Start the video
-        pipeline.set_state(Gst.State.PLAYING)
-
-    # Kill pipeline when widget is destroyed.
-    def _on_destroy(self, widget):
-        print("GstWidget: destroying widget")
-        self._bin.set_state(Gst.State.NULL)
-        self._bin = None
-
-    def _on_message(self, bus, message):
-        t = message.type
-        print("GstWidget: message received of type %s"%t)
-        if t == Gst.MessageType.EOS:
-            self._bin.set_state(Gst.State.NULL)
-            self._bin = None
-        elif t == Gst.MessageType.ERROR:
-            self._bin.set_state(Gst.State.NULL)
-            err, debug = message.parse_error()
-            print('Error: %s' % err, debug)
-            self._bin = None
-        return True
-

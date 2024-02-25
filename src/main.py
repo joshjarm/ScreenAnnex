@@ -1,22 +1,3 @@
-# main.py
-#
-# Copyright 2023 Raffaele T.
-#
-# This program is free software: you can redistribute it and/or modify
-# it under the terms of the GNU General Public License as published by
-# the Free Software Foundation, either version 3 of the License, or
-# (at your option) any later version.
-#
-# This program is distributed in the hope that it will be useful,
-# but WITHOUT ANY WARRANTY; without even the implied warranty of
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-# GNU General Public License for more details.
-#
-# You should have received a copy of the GNU General Public License
-# along with this program.  If not, see <http://www.gnu.org/licenses/>.
-#
-# SPDX-License-Identifier: GPL-3.0-or-later
-
 import sys, subprocess, socket, gi, random, os
 
 gi.require_version('Gtk', '4.0')
@@ -24,24 +5,25 @@ gi.require_version('Adw', '1')
 
 from gi.repository import Gtk, Gdk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
-from .libmh_network import MhNetworkDevice, MhNetworkDeviceData
-from .libmh_dbus import DBusStreamer
+from .libbrokecast import MirrorNetworkService, MhNetworkDeviceData
+from .libmirrormaker import MirrorDBusService
 
 
 class MirrorhallApplication(Adw.Application):
     """The main application singleton class."""
 
-    def __init__(self, net_device: MhNetworkDevice, dbus_device: DBusStreamer, debug = False):
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, debug = False):
         session_id = '-sess'+str(random.random() * 1000) if debug else ''# to launch many instances at the same time
         super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
-        self.net_device = net_device
-        self.dbus_device = dbus_device
+        self.net_service = net_service
+        self.dbus_service = dbus_service
         self.create_action('quit', lambda *_: self.quit(), ['<primary>q'])
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
         self.create_action('connect-manually', self.on_connect_manually_action)
+        self.create_action('set-max-res', self.on_set_max_res_action)
         if self.gnome_settings_available():
             self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action)
 
@@ -53,7 +35,7 @@ class MirrorhallApplication(Adw.Application):
         """
         win = self.props.active_window
         if not win:
-            win = MirrorhallWindow(net_device=self.net_device, dbus_device=self.dbus_device, application=self)
+            win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, application=self)
         win.present()
         self._update_resolutions(win.get_surface())
 
@@ -71,6 +53,9 @@ class MirrorhallApplication(Adw.Application):
     def on_preferences_action(self, widget, _):
         """Callback for the app.preferences action."""
         print('app.preferences action activated')
+
+    def on_set_max_res_action(self, widget, _):
+        print('app.set_max_res action activated')
 
     def on_connect_manually_action(self, widget, _):
         print("Connecting manually")
@@ -140,15 +125,15 @@ class MirrorhallApplication(Adw.Application):
 
             target_id = '%s:%d'%(host,port)
             device = MhNetworkDeviceData(target_id, host, port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
-            self.net_device.device_list[id] = device
+            self.net_service.device_list[id] = device
 
             virtual_width = 1280
             virtual_height = 720
             # TODO: add "sticky" device to shown list!
-            self.dbus_device.start_stream(device, virtual_width, virtual_height)
+            self.dbus_service.start_stream(device, virtual_width, virtual_height)
             print('Streaming on port %d'%port)
 
-            self.net_device.device_list[id] = MhNetworkDeviceData(target_id, host, port, ip, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            self.net_service.device_list[id] = MhNetworkDeviceData(target_id, host, port, ip, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
             self.props.active_window._glib_update_device_list()
             dialog.close()
 
@@ -215,7 +200,7 @@ class MirrorhallApplication(Adw.Application):
         x = geometry.width * scale_factor
         y = geometry.height * scale_factor
 
-        self.net_device.set_resolutions([
+        self.net_service.set_resolutions([
             "{}x{}".format(x,y),
             "{}x{}".format(int(x*2/3),int(y*2/3)), # hardcoded lower-res stream
             "{}x{}".format(int(x/2),int(y/2)) # hardcoded half-res stream
@@ -225,19 +210,19 @@ class MirrorhallApplication(Adw.Application):
 """The application's entry point."""
 def main(version):
     print("mirrorhall: Loading network backend...")
-    net_device = MhNetworkDevice()
-    dbus_device = DBusStreamer()
+    net_service = MirrorNetworkService()
+    dbus_service = MirrorDBusService()
     # DEBUG: call all (which to call should depend on role)
-    net_device.mdns_start_discover()
+    net_service.mdns_start_discover()
 
     print("mirrorhall: Backend loaded.")
-    # net_device.mdns_start_announce()
+    # net_service.mdns_start_announce()
 
     debug = os.getenv("MH_MULTI")
     if debug:
         print("Running in debug mode (multiple instances possible)")
 
-    app = MirrorhallApplication(net_device, dbus_device, debug)
+    app = MirrorhallApplication(net_service, dbus_service, debug)
     return app.run(sys.argv)
 
 

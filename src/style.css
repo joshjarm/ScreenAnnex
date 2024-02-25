@@ -52,5 +52,3 @@
 .device-item:not(:checked) {
 	background-color: transparent;
 }
-
-.smol-entry { min-height: 0px; }
