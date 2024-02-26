@@ -1,8 +1,6 @@
 '''
 GStreamer video sink widget
 '''
-# TODO: originally from here (https://riptutorial.com/gtk3/example/24777/embed-a-video-in-a-gtk-window-in-python3), fix and adapt
-# TODO: remove and use gtk-widgets-rs
 # TODO: add visual cue on hover
 
 import gi
@@ -12,7 +10,6 @@ from gi.repository import Gst, Gtk
 class GstMirrorWidget(Gtk.Box):
     def __init__(self):
         super(GstMirrorWidget, self).__init__()
-        # Only setup the widget after the window is shown.
         self.connect('realize', self._on_realize)
         self.connect('destroy', self._on_destroy)
 
@@ -22,13 +19,19 @@ class GstMirrorWidget(Gtk.Box):
         #self._bin = Gst.parse_bin_from_description('rtspsrc location="rtsp://localhost:8554/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin ', True)
         pipeline = Gst.Pipeline()
         pipeline.get_bus().connect('message', self._on_message)
-        gtksink = pipeline.get_factory().make(self._find_sink())
+        gtksink = pipeline.get_factory().make(self._find_sink(), "sink")
+        paintable = gtksink.props.paintable
+        widget = Gtk.Picture.new_for_paintable(paintable)
+        widget.add_css_class("mirror-widget")
+        widget.set_size_request(300, 250)
+        widget.set_hexpand(True)
+        widget.set_vexpand(True)
         pipeline.add(self._bin)
         pipeline.add(gtksink)
         # Link the pipeline to the sink that will display the video.
         self._bin.link(gtksink)
-        self.prepend(gtksink.props.widget)
-        gtksink.props.widget.show()
+        self.prepend(widget)
+        widget.show()
         # Start the video
         pipeline.set_state(Gst.State.PLAYING)
 
@@ -68,5 +71,5 @@ class GstMirrorWidget(Gtk.Box):
         return "decodebin ! queue ! videoconvert"
     
     def _find_sink(self):
-        return "clappersink"
+        return "gtk4paintablesink"
 

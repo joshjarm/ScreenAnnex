@@ -3,6 +3,9 @@
     "runtime" : "org.gnome.Platform",
     "runtime-version" : "45",
     "sdk" : "org.gnome.Sdk",
+    "sdk-extensions": [
+        "org.freedesktop.Sdk.Extension.rust-stable"
+    ],
     "command" : "mirrorhall",
     "finish-args" : [
         "--share=network",
@@ -27,21 +30,6 @@
     ],
     "modules" : [
     	"python3-requirements.json",
-        {
-            "name": "clapper",
-            "config-opts": [
-                "-Dc_args=\"-DHAVE_GST_PATCHES=1\""
-            ],
-            "buildsystem": "meson",
-            "sources" : [
-                {
-                    "type" : "git",
-                    "url" : "https://github.com/Rafostar/clapper.git",
-                    "tag": "0.5.2",
-                    "commit": "23bb253ca2400fb392222dba826f199a1d036bd9"
-                }
-            ]
-        },
         {
             "name": "x264",
             "config-opts": [
@@ -73,6 +61,35 @@
                     "sha256": "df32803e98f8a9979373fa2ca7e05e62f977b1097576d3a80619d9f5c69f66d9"
                 }
             ]
+        },
+        {
+            "name": "gst-plugins-rs",
+            "config-opts": [
+        		"-D=gtk4=enabled",
+        		"-p gst-plugin-gtk4"
+        	],
+            "buildsystem" : "simple",
+            "build-commands": [
+                "cargo cbuild -p gst-plugin-gtk4 --prefix=/app",
+                "cargo cinstall -p gst-plugin-gtk4 --prefix=/app"
+            ],
+            "sources" : [
+                {
+                    "type" : "git",
+                    "url" : "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs.git",
+                    "tag": "0.12.1",
+                    "commit": "2f2aac55a310e55b089c72e62d29e010d051a1f2"
+                }
+            ],
+            "build-options": {
+                "append-path": "/usr/lib/sdk/rust-stable/bin",
+                "build-args" : [
+                    "--share=network"
+                ],
+                "env": {
+                    "CARGO_HOME": "/run/build/timediff/cargo"
+                }
+            }
         },
         {
             "name" : "mirrorhall",

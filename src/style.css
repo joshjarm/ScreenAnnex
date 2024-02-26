@@ -8,8 +8,8 @@
 }
 
 .psychedelic-bg {
-	background: linear-gradient(10deg, #000000, #242424, #151515, #242424, #000000);
-	background-size: 300% 300%;
+	background: linear-gradient(10deg, #353535, #000000);
+	background-size: 200% 200%;
 	animation: gradient 10s linear infinite;
 }
 .psychedelic-bg headerbar {
@@ -51,4 +51,10 @@
 }
 .device-item:not(:checked) {
 	background-color: transparent;
+}
+
+.mirror-widget:hover {
+    background-color: black;
+    outline: 5px solid black;
+    outline-offset: -5px;
 }
