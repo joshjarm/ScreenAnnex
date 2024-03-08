@@ -1,0 +1,120 @@
+{
+    "app-id": "eu.nokun.MirrorHall",
+    "runtime": "org.gnome.Platform",
+    "runtime-version": "45",
+    "add-extensions": {
+        "org.freedesktop.Platform.ffmpeg-full": {
+            "version": "23.08",
+            "directory": "lib/ffmpeg",
+            "add-ld-path": ".",
+            "no-autodownload": false,
+            "autodelete": false
+        }
+    },
+    "sdk": "org.gnome.Sdk",
+    "sdk-extensions": [
+        "org.freedesktop.Sdk.Extension.rust-stable"
+    ],
+    "command": "mirrorhall",
+    "finish-args": [
+        "--share=network",
+        "--share=ipc",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--socket=wayland",
+        "--socket=session-bus",
+        "--filesystem=xdg-run/pipewire-0",
+        "--talk-name=org.freedesktop.Flatpak",
+        "--env=GST_DEBUG=2"
+    ],
+    "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "/man",
+        "/share/doc",
+        "/share/gtk-doc",
+        "/share/man",
+        "/share/pkgconfig",
+        "*.la",
+        "*.a"
+    ],
+    "cleanup-commands": [
+        "mkdir -p ${FLATPAK_DEST}/lib/ffmpeg"
+    ],
+    "modules": [
+        "python3-requirements.json",
+        {
+            "name": "x264",
+            "config-opts": [
+                "--prefix=/app",
+                "--enable-shared",
+                "--disable-cli",
+                "--system-libx264",
+                "--enable-pic",
+                "--enable-lto"
+            ],
+            "sources": [
+                {
+                    "type": "git",
+                    "url": "https://code.videolan.org/videolan/x264.git",
+                    "branch": "stable",
+                    "commit": "31e19f92f00c7003fa115047ce50978bc98c3a0d"
+                }
+            ]
+        },
+        {
+            "name": "gst-plugins-rs",
+            "config-opts": [
+                "-D=gtk4=enabled",
+                "-p gst-plugin-gtk4"
+            ],
+            "buildsystem": "simple",
+            "build-commands": [
+                "cargo cbuild -p gst-plugin-gtk4 --prefix=/app",
+                "cargo cinstall -p gst-plugin-gtk4 --prefix=/app"
+            ],
+            "sources": [
+                {
+                    "type": "git",
+                    "url": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs.git",
+                    "tag": "0.12.1",
+                    "commit": "2f2aac55a310e55b089c72e62d29e010d051a1f2"
+                }
+            ],
+            "build-options": {
+                "append-path": "/usr/lib/sdk/rust-stable/bin",
+                "build-args": [
+                    "--share=network"
+                ],
+                "env": {
+                    "CARGO_HOME": "/run/build/timediff/cargo"
+                }
+            }
+        },
+        {
+            "name": "gstreamer-plugins-ugly",
+            "config-opts": [
+                "-D=x264=enabled"
+            ],
+            "buildsystem": "meson",
+            "sources": [
+                {
+                    "type": "archive",
+                    "url": "https://gstreamer.freedesktop.org/src/gst-plugins-ugly/gst-plugins-ugly-1.18.5.tar.xz",
+                    "sha256": "df32803e98f8a9979373fa2ca7e05e62f977b1097576d3a80619d9f5c69f66d9"
+                }
+            ]
+        },
+        {
+            "name": "mirrorhall",
+            "builddir": true,
+            "buildsystem": "meson",
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "."
+                }
+            ]
+        }
+    ]
+}

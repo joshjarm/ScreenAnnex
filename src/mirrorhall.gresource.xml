@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/eu/nokun/MirrorHall">
+    <file preprocess="xml-stripblanks">mh_device_item.ui</file>
+    <file preprocess="xml-stripblanks">mh_window.ui</file>
+    <file preprocess="xml-stripblanks">gtk/help-overlay.ui</file>
+    <file>style.css</file>
+  </gresource>
+</gresources>

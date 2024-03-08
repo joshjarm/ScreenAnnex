@@ -1,0 +1,163 @@
+'''
+DBus interface for Mutter screencast
+'''
+
+import gi
+gi.require_version('Gst', '1.0')
+from gi.repository import Gst, GLib, Gio
+#from dbus.mainloop.glib import DBusGMainLoop
+
+
+class MirrorDBusService:
+    # Several outgoing streams can exist, we identify them as { port : { pipeline, session } }
+    sessions = {}
+    # 6900 = base port (HTTP); 6901+: negotiated sink ports (increment if not available)
+    port_sink = 6901
+
+    def __init__(self) -> None:
+        Gst.init(None)
+        Gst.init_check(None) # ?
+        GLib.threads_init()  # ?
+
+
+    def _init_session(self, host, port):
+        if "%s:%d"%(host, port) not in self.sessions:
+            self.sessions["%s:%d"%(host, port)] = {}
+    def _del_session(self, host, port):
+        if "%s:%d"%(host, port) in self.sessions:
+            del self.sessions["%s:%d"%(host, port)]
+
+    def get_session(self, host, port):
+        d = self.sessions["%s:%d"%(host, port)] if "%s:%d"%(host, port) in self.sessions else {}
+        return ( d['session'] if 'session' in d else None, d['pipeline'] if 'pipeline' in d else None)
+
+    def is_streaming(self, device):
+        return self.get_session(device.ipaddr, device.port)[1] is not None #\
+           #and self.get_session(device.ipaddr, device.port)[1].get_state(0)[1] == Gst.State.PLAYING
+
+    def start_pipeline(self, host, port, node_id, format_element, bitrate):
+        def on_message(bus, message):
+            type = message.type
+            print("message on pipeline " + str(self.get_session(host, port)[1]) + " received of type %s"%type)
+            if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
+                #self.stop_stream(host, port)
+                print("stopping")
+                self.stop_stream(host, port)
+
+        pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! clockoverlay ! queue ! x264enc tune=zerolatency bitrate=5000 speed-preset=ultrafast ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
+            node_id, format_element, host, port))
+        pipeline.get_bus().connect('message', on_message)
+        pipeline.set_state(Gst.State.PLAYING)
+
+        #if self.get_session(host, port)[0]:
+        #    self.stop_stream(host, port)
+
+        self._init_session(host, port)
+        self.sessions["%s:%d"%(host, port)]['pipeline'] = pipeline
+
+    def stop_stream(self, host, port):
+        (session, pipeline) = self.get_session(host, port)
+        if pipeline is not None:
+            print("draining pipeline")
+            pipeline.send_event(Gst.Event.new_eos())
+            pipeline.set_state(Gst.State.NULL)
+
+        if session:
+            session.call_sync("Stop", None, Gio.DBusCallFlags.NONE, -1, None)
+        print("stream: stopped session %s"%session)
+        #self.sessions["%s:%d"%(host, port)]['session'] = session
+        self._del_session(host, port)
+
+    def start_session(self, host, port, session_path):
+        # TODO: terminate existing before starting new!
+        if self.get_session(host, port):
+            self.stop_stream(host, port)
+
+        self._init_session(host, port)
+
+        session = Gio.DBusProxy.new_for_bus_sync(
+            Gio.BusType.SESSION,
+            Gio.DBusProxyFlags.NONE,
+            None,
+            "org.gnome.Mutter.ScreenCast",
+            session_path.get_data_as_bytes().get_data().decode("utf-8"),
+            "org.gnome.Mutter.ScreenCast.Session",
+            None)
+
+        stream_path = session.call_sync("RecordVirtual",
+            GLib.Variant("(a{sv})", ({"is-platform": GLib.Variant("b", True), "cursor-mode": GLib.Variant("u", 1)},)),
+            Gio.DBusCallFlags.NONE, -1, None)
+        print("stream path: %s"%stream_path.get_data_as_bytes().get_data().decode("utf-8"))
+
+        self.sessions["%s:%d"%(host, port)]['session'] = session
+
+        return (session, stream_path)
+
+    # Start stream
+    # Return { id : { pipeline, session } }
+    def start_stream(self, device, virtual_width, virtual_height):
+        host = device.ipaddr # TODO: add resolver for hostname instead?
+        port = self.port_sink
+        
+        if self.get_session(host, port)[0]:
+            self.stop_stream(host, port)
+
+        format_element = "video/x-raw,max-framerate=30/1,width=%d,height=%d !"%(virtual_width, virtual_height)
+        def on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
+            print("pipewire stream added", connection, format_element, host, self.port_sink)
+            # sender id -> sender_object.
+            bitrate = 5000 # TODO: tune ideally
+            node_id = parameters[0]
+            self.start_pipeline(host, port, node_id, format_element, bitrate)
+
+        screen_cast = Gio.DBusProxy.new_for_bus_sync(
+            Gio.BusType.SESSION,
+            Gio.DBusProxyFlags.NONE,
+            None,
+            "org.gnome.Mutter.ScreenCast",
+            "/org/gnome/Mutter/ScreenCast",
+            "org.gnome.Mutter.ScreenCast",
+            None)
+
+        session_path = screen_cast.call_sync(
+            "CreateSession",
+            GLib.Variant("(a{sv})",
+            ({},)),
+            Gio.DBusCallFlags.NONE,
+            -1,
+            None)
+        print("session path: %s"%(session_path.get_data_as_bytes().get_data().decode("utf-8")))
+        (session, stream_path) = self.start_session(host, port, session_path)
+
+        stream = Gio.DBusProxy.new_for_bus_sync(
+            Gio.BusType.SESSION,
+            Gio.DBusProxyFlags.NONE,
+            None,
+            "org.gnome.Mutter.ScreenCast",
+            stream_path.get_data_as_bytes().get_data().decode("utf-8"),
+            "org.gnome.Mutter.ScreenCast.Stream",
+            None)
+
+
+        dbus_connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        dbus_connection.signal_subscribe(
+            None,
+            "org.gnome.Mutter.ScreenCast.Stream",
+            "PipeWireStreamAdded",
+            None,
+            None,
+            Gio.DBusSignalFlags.NONE,
+            on_pipewire_stream_added,
+            None)
+
+        session.call_sync("Start", None, Gio.DBusCallFlags.NONE, -1, None)
+        print('\n========== ⚠️  Now streaming to %s:%d. ⚠️  =========='%(host, port))
+
+    def stop_all_streams(self):
+        pass#  TODO: call stop_stream  on all active sessions and remove
+
+    def on_message(bus, message):
+        type = message.type
+        print("message received of type %s"%type)
+        if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
+            print("DEBUG: terminating pipeline")

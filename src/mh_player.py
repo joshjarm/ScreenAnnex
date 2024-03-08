@@ -1,0 +1,78 @@
+'''
+GStreamer video sink widget
+'''
+# TODO: add visual cue on hover
+# TODO separate widget (GstPipelineViewer(pipeline)) from pipeline and negotiation logic!
+
+import gi
+gi.require_version('Gst', '1.0')
+from gi.repository import Gst, Gtk
+
+class GstMirrorWidget(Gtk.Box):
+    def __init__(self):
+        super(GstMirrorWidget, self).__init__()
+        self.connect('realize', self._on_realize)
+        self.connect('destroy', self._on_destroy)
+
+    def _on_realize(self, _):
+        port = 6901 # TODO!
+        pipeline_desc = '%s ! queue ! %s'%(self._find_source(6901), self._find_decoder())
+        print("Using pipeline: " + pipeline_desc)
+        self._bin = Gst.parse_bin_from_description(pipeline_desc, True)
+        #self._bin = Gst.parse_bin_from_description('rtspsrc location="rtsp://localhost:8554/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin ', True)
+        pipeline = Gst.Pipeline()
+        pipeline.get_bus().connect('message', self._on_message)
+        gtksink = pipeline.get_factory().make(self._find_sink(), "sink")
+        paintable = gtksink.props.paintable
+        widget = Gtk.Picture.new_for_paintable(paintable)
+        widget.add_css_class("mirror-widget")
+        widget.set_size_request(300, 250)
+        widget.set_hexpand(True)
+        widget.set_vexpand(True)
+        pipeline.add(self._bin)
+        pipeline.add(gtksink)
+        # Link the pipeline to the sink that will display the video.
+        self._bin.link(gtksink)
+        self.prepend(widget)
+        widget.show()
+        # Start the video
+        pipeline.set_state(Gst.State.PLAYING)
+
+    # Kill pipeline when widget is destroyed.
+    def _on_destroy(self, widget):
+        print("GstMirrorWidget: destroying widget")
+        self._bin.set_state(Gst.State.NULL)
+        self._bin = None
+
+    def _on_message(self, bus, message):
+        print("GstMirrorWidget: message received: %s (type %s)"%(message, message.type))
+        if message.type == Gst.MessageType.EOS:
+            self._bin.set_state(Gst.State.NULL)
+            self._bin = None
+        elif message.type == Gst.MessageType.ERROR:
+            self._bin.set_state(Gst.State.NULL)
+            err, debug = message.parse_error()
+            print('Error: %s' % err, debug)
+            self._bin = None
+        return True
+    
+
+    
+    '''
+    This should make sure the source is well negotiated
+    TODO: test first?
+    '''
+    def _find_source(self, port):
+        #return 'videotestsrc is-live=true'
+        return 'udpsrc port=%d ! application/x-rtp, payload=(int)96, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264 ! queue ! rtph264depay '%(port)
+    
+    '''
+    This should take in parameters and use hardware decoding when available
+    '''
+    def _find_decoder(self):
+        # TODO: iterate and find e.g. vah264dec etc?
+        return "avdec_h264 ! queue ! videoconvert"
+    
+    def _find_sink(self):
+        return "gtk4paintablesink"
+

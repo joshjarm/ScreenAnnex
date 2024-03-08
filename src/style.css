@@ -1,0 +1,60 @@
+.outer-box {
+	/* animate between backgrounds when we add another class */
+	/* TODO fix smooth bg transition */
+	transition: all 1s ease-in-out;
+}
+.padded-view {
+	padding: 30px;
+}
+
+.psychedelic-bg {
+	background: linear-gradient(10deg, #353535, #000000);
+	background-size: 200% 200%;
+	animation: gradient 10s linear infinite;
+}
+.psychedelic-bg headerbar {
+  border: none;
+  box-shadow: none;
+
+}
+
+.psychedelic-bg headerbar {
+	background-color: transparent;
+	border-bottom: 0px;
+}
+
+.pill{
+	background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+	background-size: 400% 400%;
+	animation: gradient 15s ease infinite;
+}
+
+.white-text {
+  color: white;
+}
+
+@keyframes gradient {
+	0% {
+		background-position: 0% 50%;
+	}
+	50% {
+		background-position: 100% 50%;
+	}
+	100% {
+		background-position: 0% 50%;
+	}
+}
+
+/* TODO: theming??? */
+.device-item {
+	border-radius: 15px;
+}
+.device-item:not(:checked) {
+	background-color: transparent;
+}
+
+.mirror-widget:hover {
+    background-color: black;
+    outline: 5px solid black;
+    outline-offset: -5px;
+}
