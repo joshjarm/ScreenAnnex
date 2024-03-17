@@ -44,8 +44,7 @@ class MirrorDBusService:
                 print("stopping")
                 self.stop_stream(host, port)
 
-        pipeline = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! clockoverlay ! queue ! x264enc tune=zerolatency bitrate=5000 speed-preset=ultrafast ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
-            node_id, format_element, host, port))
+        pipeline = self.make_pipeline(node_id, format_element, host, port)
         pipeline.get_bus().connect('message', on_message)
         pipeline.set_state(Gst.State.PLAYING)
 
@@ -156,8 +155,36 @@ class MirrorDBusService:
     def stop_all_streams(self):
         pass#  TODO: call stop_stream  on all active sessions and remove
 
-    def on_message(bus, message):
+    def on_message(self, bus, message):
         type = message.type
         print("message received of type %s"%type)
         if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
             print("DEBUG: terminating pipeline")
+
+    def make_pipeline(self, node_id, format_element, host, port):
+        # TODO: make this a dconf option (allowing also override)
+        # TODO: make this make sense
+        # should be sorted by preference
+        encoders = [
+            ["x264enc", "tune=zerolatency bitrate=5000 speed-preset=ultrafast"],
+            ["avenc_h264_omx","bitrate=5000"],
+            ["avenc_h264_v4l2m2m",""],
+            ["v4l2h264enc",""],
+            ["avenc_h264_vaapi",""],
+            ["openh264enc",""]
+        ]
+
+        for (encoder, options) in encoders:
+            try:
+                if Gst.ElementFactory.find(encoder) is None:
+                    raise Exception("Encoder not found")
+                
+                l = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! clockoverlay ! queue ! %s %s ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
+                node_id, format_element, encoder, options, host, port))
+                if l:
+                    print("Best encoder: %s %s"%(encoder, options))
+                    return l
+            except:
+                pass
+
+        raise Exception("No suitable encoder found")

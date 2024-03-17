@@ -15,13 +15,23 @@ class GstMirrorWidget(Gtk.Box):
         self.connect('destroy', self._on_destroy)
 
     def _on_realize(self, _):
+        def _on_message(bus, message):
+            print("GstMirrorWidget: message received: %s (type %s)"%(message, message.type))
+            if message.type == Gst.MessageType.EOS:
+                self._bin.set_state(Gst.State.NULL)
+                self._bin = None
+            elif message.type == Gst.MessageType.ERROR:
+                self._bin.set_state(Gst.State.NULL)
+                err, debug = message.parse_error()
+                print('Error: %s' % err, debug)
+                self._bin = None
+            return True
+        
         port = 6901 # TODO!
-        pipeline_desc = '%s ! queue ! %s'%(self._find_source(6901), self._find_decoder())
-        print("Using pipeline: " + pipeline_desc)
-        self._bin = Gst.parse_bin_from_description(pipeline_desc, True)
+        self._bin = self.make_pipeline(port)
         #self._bin = Gst.parse_bin_from_description('rtspsrc location="rtsp://localhost:8554/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin ', True)
         pipeline = Gst.Pipeline()
-        pipeline.get_bus().connect('message', self._on_message)
+        pipeline.get_bus().connect('message', _on_message)
         gtksink = pipeline.get_factory().make(self._find_sink(), "sink")
         paintable = gtksink.props.paintable
         widget = Gtk.Picture.new_for_paintable(paintable)
@@ -44,34 +54,45 @@ class GstMirrorWidget(Gtk.Box):
         self._bin.set_state(Gst.State.NULL)
         self._bin = None
 
-    def _on_message(self, bus, message):
-        print("GstMirrorWidget: message received: %s (type %s)"%(message, message.type))
-        if message.type == Gst.MessageType.EOS:
-            self._bin.set_state(Gst.State.NULL)
-            self._bin = None
-        elif message.type == Gst.MessageType.ERROR:
-            self._bin.set_state(Gst.State.NULL)
-            err, debug = message.parse_error()
-            print('Error: %s' % err, debug)
-            self._bin = None
-        return True
-    
-
     
     '''
     This should make sure the source is well negotiated
     TODO: test first?
     '''
+    def make_pipeline(self, port):
+        pipeline_desc = '%s ! queue ! %s'%(self._find_source(port), self._find_decoder())
+        print("Using pipeline: " + pipeline_desc)
+        return Gst.parse_bin_from_description(pipeline_desc, True)
+    
     def _find_source(self, port):
-        #return 'videotestsrc is-live=true'
-        return 'udpsrc port=%d ! application/x-rtp, payload=(int)96, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264 ! queue ! rtph264depay '%(port)
+        sources = [
+            ['udpsrc', 'port=%d ! application/x-rtp, payload=(int)96, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264 ! queue ! rtph264depay '%(port)],
+            #['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)], # TODO: add latency and buffer-mode and host
+            ['videotestsrc', 'pattern=ball'] # indicates that the system is broken
+        ]
+        for source, options in sources:
+            if Gst.ElementFactory.find(source):
+                print("Using source: %s %s"%(source, options))
+                return '%s %s'%(source, options)
     
     '''
     This should take in parameters and use hardware decoding when available
     '''
     def _find_decoder(self):
         # TODO: iterate and find e.g. vah264dec etc?
-        return "avdec_h264 ! queue ! videoconvert"
+        decoders = [
+            ['avdec_h264', ''],
+            ['omxh264dec', ''],
+            ['vaapih264dec', ''], # TODO: does the negotiation work?
+            ['v4l2h264dec', ''],
+            ['openh264dec', '']
+
+        ]
+        for decoder, options in decoders:
+            if Gst.ElementFactory.find(decoder):
+                print("Best decoder: %s %s"%(decoder, options))
+                return '%s %s  ! queue ! videoconvert'%(decoder, options)
+        raise Exception("No suitable decoder installed")
     
     def _find_sink(self):
         return "gtk4paintablesink"
