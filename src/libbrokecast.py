@@ -17,7 +17,7 @@ class MhNetworkDeviceData:
 
 
 class MirrorNetworkService:
-    def __init__(self) -> None:
+    def __init__(self, sink_port) -> None:
         self.resolutions = ["1280x720"]
         self.server = None
         self.device_list = {}
@@ -26,7 +26,7 @@ class MirrorNetworkService:
         self.data = MhNetworkDeviceData(
             name = self.get_hostname(),
             hostname = self.instance_name,
-            port = 6901,
+            port = sink_port,
             ipaddr = self.get_iface_ip(), # TODO: is this needed?
             resolutions = self.resolutions,
             icon = "computer",

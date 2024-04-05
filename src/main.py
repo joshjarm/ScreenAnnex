@@ -12,13 +12,14 @@ from .libmirrormaker import MirrorDBusService
 class MirrorhallApplication(Adw.Application):
     """The main application singleton class."""
 
-    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, debug = False):
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, port_sink: int, debug):
         session_id = '-sess'+str(random.random() * 1000) if debug else ''# to launch many instances at the same time
         super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
         self.net_service = net_service
         self.dbus_service = dbus_service
+        self.port_sink = port_sink
         self.create_action('quit', lambda *_: self.quit(), ['<primary>q'])
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
@@ -35,7 +36,7 @@ class MirrorhallApplication(Adw.Application):
         """
         win = self.props.active_window
         if not win:
-            win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, application=self)
+            win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, port_sink=self.port_sink, application=self)
         win.present()
         self._update_resolutions(win.get_surface())
 
@@ -209,9 +210,12 @@ class MirrorhallApplication(Adw.Application):
 
 """The application's entry point."""
 def main(version):
+    # port_sink for now is randomly chosen between 6901 and 6999. yes, you can be unlucky.
+    port_sink = 6901 + random.randint(0, 98)
+
     print("mirrorhall: Loading network backend...")
-    net_service = MirrorNetworkService()
-    dbus_service = MirrorDBusService()
+    net_service = MirrorNetworkService(port_sink)
+    dbus_service = MirrorDBusService(port_sink)
     # DEBUG: call all (which to call should depend on role)
     net_service.mdns_start_discover()
 
@@ -222,7 +226,7 @@ def main(version):
     if debug:
         print("Running in debug mode (multiple instances possible)")
 
-    app = MirrorhallApplication(net_service, dbus_service, debug)
+    app = MirrorhallApplication(net_service, dbus_service, port_sink, debug)
     return app.run(sys.argv)
 
 

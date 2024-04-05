@@ -9,10 +9,11 @@ gi.require_version('Gst', '1.0')
 from gi.repository import Gst, Gtk
 
 class GstMirrorWidget(Gtk.Box):
-    def __init__(self):
+    def __init__(self, port_sink):
         super(GstMirrorWidget, self).__init__()
         self.connect('realize', self._on_realize)
         self.connect('destroy', self._on_destroy)
+        self.port_sink = port_sink
 
     def _on_realize(self, _):
         def _on_message(bus, message):
@@ -26,9 +27,8 @@ class GstMirrorWidget(Gtk.Box):
                 print('Error: %s' % err, debug)
                 self._bin = None
             return True
-        
-        port = 6901 # TODO!
-        self._bin = self.make_pipeline(port)
+
+        self._bin = self.make_pipeline(self.port_sink)
         #self._bin = Gst.parse_bin_from_description('rtspsrc location="rtsp://localhost:8554/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin ', True)
         pipeline = Gst.Pipeline()
         pipeline.get_bus().connect('message', _on_message)

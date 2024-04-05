@@ -46,13 +46,15 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     mh_device_item = Gtk.Template.Child()
     toast_overlay = Gtk.Template.Child()
     toast = Adw.Toast(title="Click anywhere to exit fullscreen")
+    port_sink = None
 
-    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, **kwargs):
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, port_sink: int, **kwargs):
         super().__init__(**kwargs)
 
         self.net_service = net_service
         self.dbus_service = dbus_service
         self.res_limit = 1080
+        self.port_sink = port_sink
 
         self.setup_callbacks()
         self._glib_update_device_list()
@@ -72,7 +74,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     # Bind GtkVideoPlayer to the pipeline - https://discourse.gnome.org/t/creating-gstreamer-sink-for-widget-in-gtk4-application/13220/5 ??
     def setup_video_player(self):
-        player = GstMirrorWidget()
+        player = GstMirrorWidget(self.port_sink)
         #player.connect('clicked', self.btn_fullscreen_cb)
         while self.video_player.get_first_child():
             self.video_player.remove(self.video_player.get_first_child())
@@ -114,7 +116,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.net_service.mdns_start_announce()
             self.net_service.mdns_stop_discover()
             self.dbus_service.stop_all_streams()
-            self.server_ip_list.set_markup("Reachable as <b>{}</b> on port <b>{}</b>".format(self.net_service.get_iface_ip(), 6901))
+            self.server_ip_list.set_markup("Reachable as <b>{}</b> on port <b>{}</b>".format(self.net_service.get_iface_ip(), self.port_sink))
 
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")

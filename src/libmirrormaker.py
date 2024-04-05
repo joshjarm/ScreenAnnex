@@ -12,9 +12,10 @@ class MirrorDBusService:
     # Several outgoing streams can exist, we identify them as { port : { pipeline, session } }
     sessions = {}
     # 6900 = base port (HTTP); 6901+: negotiated sink ports (increment if not available)
-    port_sink = 6901
+    #port_sink = None
 
-    def __init__(self) -> None:
+    def __init__(self, port_sink) -> None:
+        #self.port_sink = port_sink
         Gst.init(None)
         Gst.init_check(None) # ?
         GLib.threads_init()  # ?
@@ -96,14 +97,14 @@ class MirrorDBusService:
     # Return { id : { pipeline, session } }
     def start_stream(self, device, virtual_width, virtual_height):
         host = device.ipaddr # TODO: add resolver for hostname instead?
-        port = self.port_sink
+        port = device.port
         
         if self.get_session(host, port)[0]:
             self.stop_stream(host, port)
 
         format_element = "video/x-raw,max-framerate=30/1,width=%d,height=%d !"%(virtual_width, virtual_height)
         def on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
-            print("pipewire stream added", connection, format_element, host, self.port_sink)
+            print("pipewire stream added", connection, format_element, host, port)
             # sender id -> sender_object.
             bitrate = 5000 # TODO: tune ideally
             node_id = parameters[0]
@@ -179,7 +180,7 @@ class MirrorDBusService:
                 if Gst.ElementFactory.find(encoder) is None:
                     raise Exception("Encoder not found")
                 
-                l = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! clockoverlay ! queue ! %s %s ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
+                l = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
                 node_id, format_element, encoder, options, host, port))
                 if l:
                     print("Best encoder: %s %s"%(encoder, options))
