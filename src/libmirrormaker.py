@@ -167,7 +167,7 @@ class MirrorDBusService:
         # TODO: make this make sense
         # should be sorted by preference
         encoders = [
-            ["x264enc", "tune=zerolatency bitrate=5000 speed-preset=ultrafast"],
+            ["x264enc", "tune=zerolatency bitrate=5000 speed-preset=faster"],
             ["avenc_h264_omx","bitrate=5000"],
             ["avenc_h264_v4l2m2m",""],
             ["v4l2h264enc",""],
@@ -180,7 +180,7 @@ class MirrorDBusService:
                 if Gst.ElementFactory.find(encoder) is None:
                     raise Exception("Encoder not found")
                 
-                l = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
+                l = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! video/x-h264, stream-format=byte-stream ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
                 node_id, format_element, encoder, options, host, port))
                 if l:
                     print("Best encoder: %s %s"%(encoder, options))

@@ -84,7 +84,6 @@ class MirrorhallApplication(Adw.Application):
         host_entry.set_placeholder_text("IP address")
         host_entry.set_hexpand(True)
         port_entry = Gtk.Entry()
-        port_entry.set_text("6901")
         port_entry.set_placeholder_text("port")
         port_entry.set_input_purpose(Gtk.InputPurpose.NUMBER)
         port_entry.set_hexpand(False)
@@ -228,6 +227,7 @@ def main(version):
 
     app = MirrorhallApplication(net_service, dbus_service, port_sink, debug)
     return app.run(sys.argv)
+
 
 
 

@@ -9,11 +9,12 @@ gi.require_version('Gst', '1.0')
 from gi.repository import Gst, Gtk
 
 class GstMirrorWidget(Gtk.Box):
-    def __init__(self, port_sink):
+    def __init__(self, port_sink, use_clapper=False):
         super(GstMirrorWidget, self).__init__()
         self.connect('realize', self._on_realize)
         self.connect('destroy', self._on_destroy)
         self.port_sink = port_sink
+        self.use_clapper = use_clapper
 
     def _on_realize(self, _):
         def _on_message(bus, message):
@@ -33,16 +34,22 @@ class GstMirrorWidget(Gtk.Box):
         pipeline = Gst.Pipeline()
         pipeline.get_bus().connect('message', _on_message)
         gtksink = pipeline.get_factory().make(self._find_sink(), "sink")
-        paintable = gtksink.props.paintable
-        widget = Gtk.Picture.new_for_paintable(paintable)
-        widget.add_css_class("mirror-widget")
-        widget.set_size_request(300, 250)
-        widget.set_hexpand(True)
-        widget.set_vexpand(True)
         pipeline.add(self._bin)
         pipeline.add(gtksink)
         # Link the pipeline to the sink that will display the video.
         self._bin.link(gtksink)
+
+        if self.use_clapper:
+            widget = gtksink.props.widget
+            gtksink.props.widget.show()
+        else:
+            paintable = gtksink.props.paintable
+            widget = Gtk.Picture.new_for_paintable(paintable)
+            widget.set_size_request(300, 250)
+            widget.set_hexpand(True)
+            widget.set_vexpand(True)
+
+        widget.add_css_class("mirror-widget")
         self.prepend(widget)
         widget.show()
         # Start the video
@@ -66,7 +73,7 @@ class GstMirrorWidget(Gtk.Box):
     
     def _find_source(self, port):
         sources = [
-            ['udpsrc', 'port=%d ! application/x-rtp, payload=(int)96, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264 ! queue ! rtph264depay '%(port)],
+            ['udpsrc', 'port=%d ! application/x-rtp, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264 ! queue ! rtph264depay'%(port)],
             #['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)], # TODO: add latency and buffer-mode and host
             ['videotestsrc', 'pattern=ball'] # indicates that the system is broken
         ]
@@ -83,7 +90,7 @@ class GstMirrorWidget(Gtk.Box):
         decoders = [
             ['avdec_h264', ''],
             ['omxh264dec', ''],
-            ['vaapih264dec', ''], # TODO: does the negotiation work?
+            ['vaapih264dec', ''],
             ['v4l2h264dec', ''],
             ['openh264dec', '']
 
@@ -95,5 +102,4 @@ class GstMirrorWidget(Gtk.Box):
         raise Exception("No suitable decoder installed")
     
     def _find_sink(self):
-        return "gtk4paintablesink"
-
+        return 'clappersink' if self.use_clapper else 'gtk4paintablesink'
