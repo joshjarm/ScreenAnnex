@@ -5,6 +5,7 @@ gi.require_version('Adw', '1')
 
 from gi.repository import Gtk, Gdk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
+from .mh_prefs_window import MhPrefsWindow
 from .libbrokecast import MirrorNetworkService, MhNetworkDeviceData
 from .libmirrormaker import MirrorDBusService
 
@@ -53,7 +54,9 @@ class MirrorhallApplication(Adw.Application):
 
     def on_preferences_action(self, widget, _):
         """Callback for the app.preferences action."""
-        print('app.preferences action activated')
+        window = MhPrefsWindow(transient_for=self.props.active_window)
+        window.show()
+
 
     def on_set_max_res_action(self, widget, _):
         print('app.set_max_res action activated')

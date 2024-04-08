@@ -31,6 +31,7 @@ mirrorhall_sources = [
   'main.py',
   'mh_device_item.py',
   'mh_player.py',
+  'mh_prefs_window.py',
   'mh_window.py',
   'libbrokecast.py',
   'libmirrormaker.py',

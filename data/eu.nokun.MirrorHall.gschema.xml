@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="mirrorhall">
 	<schema id="eu.nokun.MirrorHall" path="/eu/nokun/MirrorHall/">
+		<key name="force-software-decode" type="b">
+		<default>false</default>
+		<key name="force-encode-pipeline" type="s">
+		<default></default>
+		<key name="force-decode-pipeline" type="s">
+		<default></default>
+		</key>
 	</schema>
 </schemalist>

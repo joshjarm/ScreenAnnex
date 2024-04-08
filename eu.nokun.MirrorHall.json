@@ -15,6 +15,12 @@
     "sdk-extensions": [
         "org.freedesktop.Sdk.Extension.rust-stable"
     ],
+    "build-options": {
+        "env": {
+            "CARGO_HOME": "/run/build/cargo-c/cargo"
+        },
+        "append-path": "/usr/lib/sdk/rust-stable/bin"
+    },
     "command": "mirrorhall",
     "finish-args": [
         "--share=network",
@@ -63,33 +69,38 @@
             ]
         },
         {
-            "name": "gst-plugins-rs",
-            "config-opts": [
-                "-D=gtk4=enabled",
-                "-p gst-plugin-gtk4"
-            ],
+            "name": "cargo-c",
             "buildsystem": "simple",
             "build-commands": [
-                "cargo cbuild -p gst-plugin-gtk4 --prefix=/app",
-                "cargo cinstall -p gst-plugin-gtk4 --prefix=/app"
+                "cargo install cargo-c --root /app"
             ],
+            "build-options": {
+                "build-args": [
+                    "--share=network"
+                ]
+            },
+            "cleanup": [
+                "*"
+            ]
+        },
+        {
+            "name": "gst-plugins-rs",
+            "buildsystem": "simple",
             "sources": [
                 {
                     "type": "git",
-                    "url": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs.git",
-                    "tag": "0.12.1",
-                    "commit": "2f2aac55a310e55b089c72e62d29e010d051a1f2"
+                    "url": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs",
+                    "tag": "0.12.3"
                 }
             ],
             "build-options": {
-                "append-path": "/usr/lib/sdk/rust-stable/bin",
                 "build-args": [
                     "--share=network"
-                ],
-                "env": {
-                    "CARGO_HOME": "/run/build/timediff/cargo"
-                }
-            }
+                ]
+            },
+            "build-commands": [
+                "cargo cinstall -p gst-plugin-gtk4 --prefix=/app"
+            ]
         },
         {
             "name": "gstreamer-plugins-ugly",

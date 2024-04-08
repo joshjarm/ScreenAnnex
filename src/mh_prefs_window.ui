@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+    <requires lib="gtk" version="4.0" />
+    <template class="MhPrefsWindow" parent="AdwPreferencesWindow">
+        <property name="default-width">800</property>
+        <property name="default-height">600</property>
+        <property name="title" translatable="true">Advanced Preferences</property>
+        
+        <child>
+            <object class="AdwPreferencesPage" id="prefs_streaming">
+                <property name="title" translatable="true">Streaming</property>
+                <property name="icon-name">video-joined-displays-symbolic</property>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                        <property name="title" translatable="true">☢️ A Word of Warning ☢️</property>
+                        <property name="description" translatable="true">These settings are for expert users only. Overriding these fields without a reason can make this app unusable. Seriously.</property>
+                        <child>
+                            <object class="AdwSwitchRow">
+                                <property name="title" translatable="true"> I want to break things 💣</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                        <property name="title" translatable="true">Transmission</property>
+                        <property name="description" translatable="true">Things related to creating the virtual display and sending it to another device.</property>
+                        
+                        <child>
+                            <object class="AdwSwitchRow">
+                                <property name="title" translatable="true">Force Software Encoder</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSwitchRow">
+                                <property name="title" translatable="true">Force Software Decoder</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwComboRow">
+                                <property name="title" translatable="true">Codec</property>
+                                <property name="model">
+                                    <object class="GtkStringList">
+                                        <items>
+                                            <item translatable="yes">H.264</item>
+                                            <item translatable="yes">meow</item>
+                                            <item translatable="yes">woof</item>
+                                        </items>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSpinRow">
+                                <property name="title" translatable="true">Bitrate</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSpinRow">
+                                <property name="title" translatable="true">Sink Port</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSpinRow">
+                                <property name="title" translatable="true">Framerate</property>
+                            </object>
+                        </child>
+
+                        <child>
+                            <object class="AdwSwitchRow">
+                                <property name="title" translatable="true">TCP</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwComboRow">
+                                <property name="title" translatable="true">Container Format</property>
+                                <property name="model">
+                                    <object class="GtkStringList">
+                                        <items>
+                                            <item translatable="yes">None</item>
+                                        </items>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+
+                        <child>
+                            <object class="AdwComboRow">
+                                <property name="title" translatable="true">Desktop Type</property>
+                                <property name="model">
+                                    <object class="GtkStringList">
+                                        <items>
+                                            <item translatable="yes">mutter (auto)</item>
+                                        </items>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwEntryRow">
+                                <property name="title" translatable="true">Encode Pipeline</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+        <child>
+            <object class="AdwPreferencesPage" id="prefs_playback">
+                <property name="title" translatable="true">Playback</property>
+                <property name="icon-name">media-playback-start-symbolic</property>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                        <property name="title" translatable="true">Playback</property>
+                        <property name="description" translatable="true">Everything concerning Mirror Mode, aka receiving from another device.</property>
+                        <child>
+                            <object class="AdwSwitchRow">
+                                <property name="title" translatable="true">Use clappersink</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSwitchRow">
+                                <property name="title" translatable="true">Try to capture input (buggy!)</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwEntryRow">
+                                <property name="title" translatable="true">Decode pipeline</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </template>
+</interface>

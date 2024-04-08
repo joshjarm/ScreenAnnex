@@ -167,8 +167,8 @@ class MirrorDBusService:
         # TODO: make this make sense
         # should be sorted by preference
         encoders = [
-            ["x264enc", "tune=zerolatency bitrate=5000 speed-preset=faster"],
-            ["avenc_h264_omx","bitrate=5000"],
+            ["x264enc", "tune=zerolatency bitrate=10000 speed-preset=faster"],
+            ["avenc_h264_omx","bitrate=10000"],
             ["avenc_h264_v4l2m2m",""],
             ["v4l2h264enc",""],
             ["avenc_h264_vaapi",""],
