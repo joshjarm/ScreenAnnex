@@ -1,12 +1,79 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="mirrorhall">
 	<schema id="eu.nokun.MirrorHall" path="/eu/nokun/MirrorHall/">
-		<key name="force-software-decode" type="b">
-		<default>false</default>
+		<key name="force-encode-software" type="b">
+			<default>false</default>
+		</key>
+		<key name="force-decode-software" type="b">
+			<default>false</default>
+		</key>
 		<key name="force-encode-pipeline" type="s">
-		<default></default>
+			<default>''</default>
+		</key>
 		<key name="force-decode-pipeline" type="s">
-		<default></default>
+			<default>''</default>
+		</key>
+
+		<key name="codec" type="s">
+			<choices>
+				<choice value='h264'/>
+				<choice value='vp8'/>
+			</choices>
+			<default>'h264'</default>
+		</key>
+
+
+		<key name="x264-preset" type="s">
+			<choices>
+				<choice value='fast'/>
+				<choice value='faster'/>
+				<choice value='veryfast'/>
+				<choice value='superfast'/>
+				<choice value='ultrafast'/>
+				<choice value='medium' />
+			</choices>
+			<default>'faster'</default>
+		</key>
+
+		<key name="x264-zerolatency" type="b">
+			<default>true</default>
+		</key>
+
+		<key name="bitrate" type="i">
+			<range min="500" max="100000"/>
+			<default>6500</default>
+		</key>
+
+		<key name="sink-port" type="i">
+			<range min="0" max="65535"/>
+			<default>0</default>
+		</key>
+
+		<key name="framerate" type="i">
+			<range min="30" max="60"/>
+			<default>30</default>
+		</key>
+
+		<key name="container-format" type="s">
+			<choices>
+				<choice value='none'/>
+			</choices>
+			<default>'none'</default>
+		</key>
+
+		<key name="de-type" type="s">
+			<choices>
+				<choice value='auto'/>
+				<choice value='mutter'/>
+			</choices>
+			<default>'auto'</default>
+		</key>
+
+		<key name="capture-input" type="b">
+			<default>false</default>
+		</key>
+		<key name="use-clappersink" type="b">
+			<default>false</default>
 		</key>
 	</schema>
 </schemalist>

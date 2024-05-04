@@ -23,7 +23,7 @@ gi.require_version('Gtk', '4.0')
 from gi.repository import Adw, Gtk, GLib
 from .mh_device_item import MhDeviceItem
 from .libbrokecast import MirrorNetworkService
-from .libmirrormaker import MirrorDBusService
+from .libmirror import MirrorService
 from .mh_player import GstMirrorWidget
 
 @Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_window.ui')
@@ -48,7 +48,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     toast = Adw.Toast(title="Click anywhere to exit fullscreen")
     port_sink = None
 
-    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, port_sink: int, **kwargs):
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, port_sink: int, **kwargs):
         super().__init__(**kwargs)
 
         self.net_service = net_service

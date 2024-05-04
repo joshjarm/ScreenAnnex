@@ -7,13 +7,13 @@ from gi.repository import Gtk, Gdk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
 from .mh_prefs_window import MhPrefsWindow
 from .libbrokecast import MirrorNetworkService, MhNetworkDeviceData
-from .libmirrormaker import MirrorDBusService
+from .libmirror import MirrorService
 
 
 class MirrorhallApplication(Adw.Application):
     """The main application singleton class."""
 
-    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorDBusService, port_sink: int, debug):
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, port_sink: int, debug):
         session_id = '-sess'+str(random.random() * 1000) if debug else ''# to launch many instances at the same time
         super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
@@ -212,12 +212,14 @@ class MirrorhallApplication(Adw.Application):
 
 """The application's entry point."""
 def main(version):
+    settings = Gio.Settings.new("eu.nokun.MirrorHall")
     # port_sink for now is randomly chosen between 6901 and 6999. yes, you can be unlucky.
-    port_sink = 6901 + random.randint(0, 98)
+    if settings.get_int('sink-port') == 0:
+        port_sink = 6901 + random.randint(0, 98)
 
     print("mirrorhall: Loading network backend...")
     net_service = MirrorNetworkService(port_sink)
-    dbus_service = MirrorDBusService(port_sink)
+    dbus_service = MirrorService(port_sink)
     # DEBUG: call all (which to call should depend on role)
     net_service.mdns_start_discover()
 

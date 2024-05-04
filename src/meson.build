@@ -28,13 +28,14 @@ configure_file(
 
 mirrorhall_sources = [
   '__init__.py',
+  'libbrokecast.py',
+  'libmirror.py',
+  'libpipeline.py',
   'main.py',
   'mh_device_item.py',
   'mh_player.py',
   'mh_prefs_window.py',
   'mh_window.py',
-  'libbrokecast.py',
-  'libmirrormaker.py',
 ]
 
 install_data(mirrorhall_sources, install_dir: moduledir)

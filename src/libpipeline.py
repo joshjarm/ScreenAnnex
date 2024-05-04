@@ -31,7 +31,7 @@ class PipelineFactory:
     def _find_source(self, port):
         sources = [
             ['udpsrc',
-                'port=%d ! application/x-rtp, clock-rate=(int)90000, media=(string)video, encoding-name=(string)H264 ! queue ! rtph264depay' % (port)],
+                'port=%d ! application/x-rtp, clock-rate=(int)90000, media=(string)video, format=I420, encoding-name=(string)H264, payload=(int)96, stream-format=(string)byte-stream ! queue ! rtph264depay' % (port)],
             # ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)], # TODO: add latency and buffer-mode and host
             # indicates that the system is broken
             ['videotestsrc', 'pattern=ball']
@@ -58,10 +58,10 @@ class PipelineFactory:
                 'h264parse': False,
             },  # nvidia stuff
             {
-                'name': 'vaapih264dec',
+                'name': 'vah264dec',
                 'args': '',
                 'h264parse': False,
-            },  # intel / amd (sort of)
+            },  # intel / amd - a bit broken
             {
                 'name': 'vah264dec',
                 'args': '',
@@ -72,11 +72,6 @@ class PipelineFactory:
                 'args': '',
                 'h264parse': True,
             },  # qcom / venus
-            {
-                'name': 'openh264dec',
-                'args': '',
-                'h264parse': True,
-            }   # fallback
         ]
 
 
@@ -97,3 +92,5 @@ class PipelineFactory:
     def _find_sink(self):
         use_clapper = self.gsettings.get_boolean('use-clappersink')
         return 'clappersink' if use_clapper else 'gtk4paintablesink'
+
+

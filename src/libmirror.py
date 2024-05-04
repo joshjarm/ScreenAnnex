@@ -104,7 +104,8 @@ class MirrorService:
         if self.get_session(host, port)[0]:
             self.stop_stream(host, port)
 
-        if not self.gsettings.get_int("framerate"):
+        framerate = self.gsettings.get_int("framerate")
+        if not framerate:
             framerate = 30
 
         format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)
@@ -170,10 +171,14 @@ class MirrorService:
     def make_pipeline(self, node_id, format_element, host, port):
         # TODO: make this a dconf option (allowing also override)
         # TODO: make this make sense
+        bitrate = self.gsettings.get_int('bitrate')
+        x264_preset = self.gsettings.get_string('x264-preset')
+        x264_tune = 'tune=zerolatency' if self.gsettings.get_boolean('x264-zerolatency') else ''
         # should be sorted by preference
         encoders = [
-            ["x264enc", "tune=zerolatency bitrate=10000 speed-preset=faster"],
-            ["avenc_h264_omx","bitrate=10000"],
+            ["vah264enc", "bitrate=%d"%bitrate],
+            ["x264enc", "%s bitrate=%d speed-preset=%s"%(x264_tune, bitrate,x264_preset)],
+            ["avenc_h264_omx","bitrate=%d"%bitrate],
             ["avenc_h264_v4l2m2m",""],
             ["v4l2h264enc",""],
             ["avenc_h264_vaapi",""],
@@ -187,6 +192,7 @@ class MirrorService:
         if self.gsettings.get_boolean("force-encode-software"):
             print("Forcing software encoder")
             encoders = [
+                # libav?
                 ["openh264enc",""]
             ]
 
@@ -194,13 +200,17 @@ class MirrorService:
             try:
                 if Gst.ElementFactory.find(encoder) is None:
                     raise Exception("Encoder not found")
-                
-                l = Gst.parse_launch('pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! video/x-h264, stream-format=byte-stream ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
-                node_id, format_element, encoder, options, host, port))
+
+                pipeline_desc = 'pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! video/x-h264, stream-format=byte-stream ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
+                node_id, format_element, encoder, options, host, port)
+                l = Gst.parse_launch(pipeline_desc)
                 if l:
                     print("Best encoder: %s %s"%(encoder, options))
+                    print("Using pipeline: %s"%pipeline_desc)
                     return l
-            except:
-                pass
+            except Exception:
+                continue
 
         raise Exception("No suitable encoder found")
+
+

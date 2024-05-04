@@ -1,7 +1,7 @@
 {
     "app-id": "eu.nokun.MirrorHall",
     "runtime": "org.gnome.Platform",
-    "runtime-version": "45",
+    "runtime-version": "master",
     "add-extensions": {
         "org.freedesktop.Platform.ffmpeg-full": {
             "version": "23.08",
