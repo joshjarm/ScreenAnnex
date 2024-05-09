@@ -4,19 +4,19 @@ GStreamer video sink widget
 # TODO: add visual cue on hover
 # TODO separate widget (GstPipelineViewer(pipeline)) from pipeline and negotiation logic!
 
-from gi.repository import Gst, Gtk, Adw
+from gi.repository import Gst, Gtk, Adw, Gio
 import gi
 gi.require_version('Gst', '1.0')
 from .libpipeline import PipelineFactory
 
 class GstMirrorWidget(Gtk.Box):
-    def __init__(self, port_sink, use_clapper=False, capture_input=False):
+    def __init__(self, port_sink, capture_input=False):
         super(GstMirrorWidget, self).__init__()
         self.connect('realize', self._on_realize)
         self.connect('destroy', self._on_destroy)
         self.port_sink = port_sink
-        self.use_clapper = use_clapper
         self.capture_input = capture_input
+        self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
 
     def _on_realize(self, _):
         def _on_message(bus, message):
@@ -43,15 +43,26 @@ class GstMirrorWidget(Gtk.Box):
             # Link the pipeline to the sink that will display the video.
             self._bin.link(gtksink)
         except Exception as e:
+            def _on_response(dialog, response_id):
+                if response_id == 'close':
+                    dialog.destroy()
+                elif response_id == 'reset':
+                    for key in self.gsettings.list_keys():
+                        print("Resetting key %s" % key)
+                        self.gsettings.reset(key)
+                    dialog.destroy()
+
             dialog = Adw.MessageDialog.new(
                 None,
-                "Your pipeline blew up.", "Here's what happened: \n\n%s" % e
+                "Your pipeline blew up. 💣", "Please check the console for a more meaningful log."
             )
-            dialog.add_response("Close", "Close")
-            dialog.add_response("Reset Configuration", "Reset Configuration") # TODO
+            print("Error: %s" % e)
+            dialog.add_response("close", "Close")
+            dialog.add_response("reset", "_Reset Settings")
+            dialog.connect("response", _on_response)
             dialog.show()
 
-        if self.use_clapper:
+        if self.gsettings.get_boolean('use-clappersink'):
             widget = gtksink.props.widget
             gtksink.props.widget.show()
         else:

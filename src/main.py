@@ -110,12 +110,11 @@ class MirrorhallApplication(Adw.Application):
                 port_entry.add_css_class("error")
                 return
 
-            # TODO: ping & validate host+port; just THEN negotiate and set res!
             c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             c.settimeout(1)
             try:
                 host = host_entry.get_text()
-                # TODO: why does this NOT fail e.g. if host = ""?
+                # TODO: why does this not fail e.g. if host = ""?
                 ip = socket.gethostbyname(host)
                 print("Trying to connect to %s (%s)"%(host, ip))
                 c.connect((ip, port))
@@ -126,18 +125,17 @@ class MirrorhallApplication(Adw.Application):
                 host_entry.add_css_class("error")
                 return
 
-            target_id = '%s:%d'%(host,port)
-            device = MhNetworkDeviceData(target_id, host, port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
-            self.net_service.device_list[id] = device
-
             virtual_width = 1280
             virtual_height = 720
-            # TODO: add "sticky" device to shown list!
-            self.dbus_service.start_stream(device, virtual_width, virtual_height)
-            print('Streaming on port %d'%port)
+            target_id = '%s:%d'%(host,port)
 
-            self.net_service.device_list[id] = MhNetworkDeviceData(target_id, host, port, ip, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            # TODO: add "sticky" device to shown list!
+            device = MhNetworkDeviceData(target_id, host, port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
+            self.dbus_service.start_stream(device, virtual_width, virtual_height)
+            self.net_service.device_list[target_id] = device
             self.props.active_window._glib_update_device_list()
+
+            print('Streaming on port %d'%port)
             dialog.close()
 
         connect_button = Gtk.Button.new_with_label("Connect")
@@ -219,8 +217,7 @@ def main(version):
 
     print("mirrorhall: Loading network backend...")
     net_service = MirrorNetworkService(port_sink)
-    dbus_service = MirrorService(port_sink)
-    # DEBUG: call all (which to call should depend on role)
+    dbus_service = MirrorService()
     net_service.mdns_start_discover()
 
     print("mirrorhall: Backend loaded.")

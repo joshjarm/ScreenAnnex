@@ -90,7 +90,7 @@
                 {
                     "type": "git",
                     "url": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs",
-                    "tag": "0.12.3"
+                    "tag": "0.12.5"
                 }
             ],
             "build-options": {

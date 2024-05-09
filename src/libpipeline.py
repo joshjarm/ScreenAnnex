@@ -32,7 +32,7 @@ class PipelineFactory:
         sources = [
             ['udpsrc',
                 'port=%d ! application/x-rtp, clock-rate=(int)90000, media=(string)video, format=I420, encoding-name=(string)H264, payload=(int)96, stream-format=(string)byte-stream ! queue ! rtph264depay' % (port)],
-            # ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)], # TODO: add latency and buffer-mode and host
+            # ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)], # TODO
             # indicates that the system is broken
             ['videotestsrc', 'pattern=ball']
         ]
@@ -91,6 +91,11 @@ class PipelineFactory:
 
     def _find_sink(self):
         use_clapper = self.gsettings.get_boolean('use-clappersink')
-        return 'clappersink' if use_clapper else 'gtk4paintablesink'
+        sink = 'clappersink' if use_clapper else 'gtk4paintablesink'
+        if Gst.ElementFactory.find(sink):
+            print("Using sink: %s" % sink)
+            return sink
+        else:
+            raise Exception("No suitable sink installed")
 
 

@@ -27,7 +27,7 @@ class MirrorNetworkService:
             name = self.get_hostname(),
             hostname = self.instance_name,
             port = sink_port,
-            ipaddr = self.get_iface_ip(), # TODO: is this needed?
+            ipaddr = self.get_iface_ip(), # TODO: is this needed? (quite buggy)
             resolutions = self.resolutions,
             icon = "computer",
             supported_codecs = ["h264", "vp8", "vp9"],
@@ -40,7 +40,6 @@ class MirrorNetworkService:
         print("Resolution updated to ", resolutions)
         # TODO: update service props if it's announcing right now?
 
-    # TODO: make async/non
     def mdns_start_discover(self):
         self.browser = ServiceBrowser(self.zeroconf, "_brokecast._tcp.local.", handlers=[self.on_service_state_change])
     
@@ -62,7 +61,6 @@ class MirrorNetworkService:
                         ipaddr = socket.inet_ntoa(info.addresses[0])
                         resolutions = props[b"brokecast_resolutions"].decode("utf-8").split(",")
                         is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
-                        #TODO: icon = props[b"brokecast_icon"].decode("utf-8") if b"brokecast_icon" in props else "computer"
                         icon = "phone" if is_phone else "computer"
                         port = int(props[b"brokecast_port"].decode("utf-8"))
                         supported_codecs = props[b"brokecast_supported_codecs"].decode("utf-8").split(",")
@@ -111,6 +109,6 @@ class MirrorNetworkService:
     def get_hostname(self):
         return socket.gethostname()
 
-    # Return the IP address this device (TODO: what if multiple interfaces?)
+    # Return the IP address this device (TODO: 127.0.0.1 bug + what if multiple interfaces?)
     def get_iface_ip(self) -> list:
         return socket.gethostbyname(socket.gethostname())

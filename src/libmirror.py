@@ -9,15 +9,12 @@ from gi.repository import Gst, GLib, Gio
 
 
 class MirrorService:
-    # Several outgoing streams can exist, we identify them as { port : { pipeline, session } }
+    # Several outgoing streams can exist, we identify them as { 'host:port' : { pipeline, session } }
     sessions = {}
-    # 6900 = base port (HTTP); 6901+: negotiated sink ports (increment if not available)
-    #port_sink = None
 
     gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
 
-    def __init__(self, port_sink) -> None:
-        #self.port_sink = port_sink
+    def __init__(self) -> None:
         Gst.init(None)
         Gst.init_check(None) # ?
         GLib.threads_init()  # ?
@@ -112,7 +109,7 @@ class MirrorService:
         def on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             print("pipewire stream added", connection, format_element, host, port)
             # sender id -> sender_object.
-            bitrate = 5000 # TODO: tune ideally
+            bitrate = 6500 # TODO: tune ideally
             node_id = parameters[0]
             self.start_pipeline(host, port, node_id, format_element, bitrate)
 
@@ -160,7 +157,10 @@ class MirrorService:
         print('\n========== ⚠️  Now streaming to %s:%d. ⚠️  =========='%(host, port))
 
     def stop_all_streams(self):
-        pass#  TODO: call stop_stream  on all active sessions and remove
+        return
+        # TODO: something like this:
+        # for addr in self.sessions.keys():
+        #     self.stop_stream(addr.split(':')[0], int(addr.split(':')[1]))
 
     def on_message(self, bus, message):
         type = message.type
@@ -169,7 +169,6 @@ class MirrorService:
             print("DEBUG: terminating pipeline")
 
     def make_pipeline(self, node_id, format_element, host, port):
-        # TODO: make this a dconf option (allowing also override)
         # TODO: make this make sense
         bitrate = self.gsettings.get_int('bitrate')
         x264_preset = self.gsettings.get_string('x264-preset')
