@@ -1,0 +1,25 @@
+include:
+  - file: 'flatpak/flatpak_ci_initiative.yml'
+    project: 'GNOME/citemplates'
+
+variables:
+  APP_ID: "eu.nokun.MirrorHall"
+  BUNDLE: "eu.nokun.MirrorHall.flatpak"
+  FLATPAK_MODULE: "mirrorhall"
+  MANIFEST_PATH: "eu.nokun.MirrorHall.json"
+  RUNTIME_REPO: "https://flathub.org/repo/flathub.flatpakrepo"
+
+
+flake8:
+  image: python:3.10
+  script:
+    - pip install flake8
+    - flake8 mirrorhall
+
+flatpak:
+  extends: '.flatpak@x86_64'
+  image: 'quay.io/gnome_infrastructure/gnome-runtime-images:x86_64-gnome-46'
+
+flatpak@aarch64:
+  extends: '.flatpak@aarch64'
+  image: 'quay.io/gnome_infrastructure/gnome-runtime-images:aarch64-gnome-46'
