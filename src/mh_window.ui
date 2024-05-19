@@ -201,42 +201,6 @@
   </template>
   <menu id="primary_menu">
     <section>
-     <submenu>
-      <attribute name="label" translatable="yes">_Set Codec</attribute>
-        <section>
-          <item>
-            <attribute name="label" translatable="yes">H264</attribute>
-            <attribute name="action">app.set-codec('H264')</attribute>
-          </item>
-          <item>
-            <attribute name="label" translatable="yes">VP8</attribute>
-            <attribute name="action">app.set-codec('VP8')</attribute>
-          </item>
-          <item>
-            <attribute name="label" translatable="yes">Raw (bad)</attribute>
-            <attribute name="action">app.set-codec('Raw')</attribute>
-          </item>
-        </section>
-      </submenu>
-      <submenu>
-        <attribute name="label" translatable="yes">_Max Mirror Resolution</attribute>
-        <section>
-          <item>
-            <attribute name="label" translatable="yes">_1080p</attribute>
-            <attribute name="action">app.set-max-res('1080')</attribute>
-          </item>
-          <item>
-            <attribute name="label" translatable="yes">_720p</attribute>
-            <attribute name="action">app.set-max-res('720')</attribute>
-          </item>
-          <item>
-            <attribute name="label" translatable="yes">_480p</attribute>
-            <attribute name="action">app.set-max-res('480')</attribute>
-          </item>
-        </section>
-      </submenu>
-    </section>
-    <section>
       <item>
         <attribute name="label" translatable="yes">_Connect Manually</attribute>
         <attribute name="action">app.connect-manually</attribute>
@@ -244,16 +208,18 @@
     </section>
     <section>
       <item>
-        <attribute name="label" translatable="yes">_Open Display Settings</attribute>
+        <attribute name="label" translatable="yes">_Display Settings</attribute>
         <attribute name="action">app.open-gnome-settings</attribute>
       </item>
       <item>
+        <attribute name="label" translatable="yes">Advanced Configuration</attribute>
+        <attribute name="action">app.preferences</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
         <attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute>
         <attribute name="action">win.show-help-overlay</attribute>
-      </item>
-      <item>
-        <attribute name="label" translatable="yes">Advanced _Preferences</attribute>
-        <attribute name="action">app.preferences</attribute>
       </item>
       <item>
         <attribute name="label" translatable="yes">_About MirrorHall</attribute>
@@ -262,6 +228,7 @@
     </section>
   </menu>
 </interface>
+
 
 
 

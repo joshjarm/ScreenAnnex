@@ -15,7 +15,7 @@
                         <property name="title" translatable="true">☢️ A Word of Warning ☢️</property>
                         <property name="description" translatable="true">These settings are for expert users only. Overriding these fields without a reason can make this app unusable. Seriously.</property>
                         <child>
-                            <object class="AdwSwitchRow" id="enable_preferences">
+                            <object class="AdwSwitchRow" id="pref_enable">
                                 <property name="title" translatable="true"> I like to break things 💣</property>
                             </object>
                         </child>

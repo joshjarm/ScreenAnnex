@@ -7,7 +7,7 @@ gi.require_version("Adw", "1")
 class MhPrefsWindow(Adw.PreferencesWindow):
     __gtype_name__ = 'MhPrefsWindow'
 
-    enable_preferences = Gtk.Template.Child()
+    pref_enable = Gtk.Template.Child()
     prefs_group_transmission = Gtk.Template.Child()
     prefs_group_playback = Gtk.Template.Child()
     
@@ -50,6 +50,7 @@ class MhPrefsWindow(Adw.PreferencesWindow):
             ('force-decode-pipeline', self.pref_force_decode_pipeline),
         ]
         self.pref_switches = [
+            ('enable-advanced-preferences', self.pref_enable),
             ('force-encode-software', self.pref_force_software_encode),
             ('force-decode-software', self.pref_force_software_decode),
             ('x264-zerolatency', self.pref_x264_zerolatency),
@@ -77,15 +78,16 @@ class MhPrefsWindow(Adw.PreferencesWindow):
         for key, widget in self.pref_spins:
             self.gsettings.bind(key, widget, 'value', Gio.SettingsBindFlags.DEFAULT)
 
-        self.enable_preferences.connect('notify::active', self.toggle_scary_prefs)
+        self.pref_enable.connect('notify::active', self.toggle_scary_prefs)
         self.toggle_scary_prefs(None, None)
 
 
     def toggle_scary_prefs(self, w, p):
-        danger_zone = self.enable_preferences.get_active()
+        danger_zone = self.gsettings.get_boolean('enable-advanced-preferences')
 
         self.prefs_group_transmission.set_visible(danger_zone)
         self.prefs_group_playback.set_visible(danger_zone)
         if not danger_zone:
+            print('Resetting advanced settings to default')
             for key, widget in self.pref_entries + self.pref_switches + self.pref_spins + self.pref_combos:
                 self.gsettings.reset(key)

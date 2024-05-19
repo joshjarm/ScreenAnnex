@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist gettext-domain="mirrorhall">
 	<schema id="eu.nokun.MirrorHall" path="/eu/nokun/MirrorHall/">
+		<key name="enable-advanced-preferences" type="b">
+			<default>false</default>
+		</key>
 		<key name="force-encode-software" type="b">
 			<default>false</default>
 		</key>
