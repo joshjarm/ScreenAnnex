@@ -11,13 +11,12 @@ class PipelineFactory:
         self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
 
 
-    def generate_pipeline(self, port):
-        return '%s ! queue ! %s' % (
-            self._find_source(port), self._find_decoder())
+    def generate_pipeline_description(self, port):
+        return '%s ! queue ! %s' % (self._find_source(port), self._find_decoder())
             
 
     def make_pipeline(self, port):
-        pipeline_desc = self.generate_pipeline(port)
+        pipeline_desc = self.generate_pipeline_description(port)
 
 
         if self.gsettings.get_string('force-decode-pipeline') != '':

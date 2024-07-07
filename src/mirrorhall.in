@@ -36,6 +36,10 @@ locale.textdomain('mirrorhall')
 gettext.install('mirrorhall', localedir)
 
 if __name__ == '__main__':
+    if len(sys.argv) >= 2:
+        from mirrorhall import mh_cli
+        sys.exit(mh_cli.run(VERSION))
+
     import gi
 
     from gi.repository import Gio

@@ -63,7 +63,7 @@ class MirrorService:
 
         if session:
             session.call_sync("Stop", None, Gio.DBusCallFlags.NONE, -1, None)
-        print("stream: stopped session %s"%session)
+            print("stream: stopped session %s"%session)
         #self.sessions["%s:%d"%(host, port)]['session'] = session
         self._del_session(host, port)
 
@@ -86,7 +86,7 @@ class MirrorService:
         stream_path = session.call_sync("RecordVirtual",
             GLib.Variant("(a{sv})", ({"is-platform": GLib.Variant("b", True), "cursor-mode": GLib.Variant("u", 1)},)),
             Gio.DBusCallFlags.NONE, -1, None)
-        print("stream path: %s"%stream_path.get_data_as_bytes().get_data().decode("utf-8"))
+        print("Screencast stream path: %s"%stream_path.get_data_as_bytes().get_data().decode("utf-8"))
 
         self.sessions["%s:%d"%(host, port)]['session'] = session
 
@@ -94,9 +94,13 @@ class MirrorService:
 
     # Start stream
     # Return { id : { pipeline, session } }
-    def start_stream(self, device, virtual_width, virtual_height):
-        host = device.ipaddr # TODO: add resolver for hostname instead?
-        port = device.port
+    def start_stream(self, device, virtual_width, virtual_height, dry = False):
+        if not device:
+            host = "dummy"
+            port = 0
+        else:
+            host = device.ipaddr # TODO: add resolver for hostname instead?
+            port = device.port
         
         if self.get_session(host, port)[0]:
             self.stop_stream(host, port)
@@ -105,13 +109,15 @@ class MirrorService:
         if not framerate:
             framerate = 30
 
-        format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)
         def on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
-            print("pipewire stream added", connection, format_element, host, port)
             # sender id -> sender_object.
             bitrate = 6500 # TODO: tune ideally
             node_id = parameters[0]
-            self.start_pipeline(host, port, node_id, format_element, bitrate)
+            if not dry:
+                format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)
+                self.start_pipeline(host, port, node_id, format_element, bitrate)
+            else:
+                print("PipeWire stream added with node ID %s" % node_id)
 
         screen_cast = Gio.DBusProxy.new_for_bus_sync(
             Gio.BusType.SESSION,
@@ -129,7 +135,7 @@ class MirrorService:
             Gio.DBusCallFlags.NONE,
             -1,
             None)
-        print("session path: %s"%(session_path.get_data_as_bytes().get_data().decode("utf-8")))
+        print("Screencast session path: %s"%(session_path.get_data_as_bytes().get_data().decode("utf-8")))
         (session, stream_path) = self.start_session(host, port, session_path)
 
         stream = Gio.DBusProxy.new_for_bus_sync(
@@ -154,7 +160,6 @@ class MirrorService:
             None)
 
         session.call_sync("Start", None, Gio.DBusCallFlags.NONE, -1, None)
-        print('\n========== ⚠️  Now streaming to %s:%d. ⚠️  =========='%(host, port))
 
     def stop_all_streams(self):
         return
@@ -205,7 +210,7 @@ class MirrorService:
                 l = Gst.parse_launch(pipeline_desc)
                 if l:
                     print("Best encoder: %s %s"%(encoder, options))
-                    print("Using pipeline: %s"%pipeline_desc)
+                    #print("Using pipeline: %s"%pipeline_desc)
                     return l
             except Exception:
                 continue

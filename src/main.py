@@ -215,11 +215,9 @@ def main(version):
     if settings.get_int('sink-port') == 0:
         port_sink = 6901 + random.randint(0, 98)
 
-    print("mirrorhall: Loading network backend...")
     net_service = MirrorNetworkService(port_sink)
     dbus_service = MirrorService()
     net_service.mdns_start_discover()
-
     print("mirrorhall: Backend loaded.")
     # net_service.mdns_start_announce()
 
@@ -229,6 +227,7 @@ def main(version):
 
     app = MirrorhallApplication(net_service, dbus_service, port_sink, debug)
     return app.run(sys.argv)
+
 
 
 
