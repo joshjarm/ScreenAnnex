@@ -28,7 +28,7 @@ configure_file(
 
 mirrorhall_sources = [
   '__init__.py',
-  'libbrokecast.py',
+  'libcast.py',
   'libmirror.py',
   'libpipeline.py',
   'main.py',

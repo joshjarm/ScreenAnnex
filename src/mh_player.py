@@ -1,13 +1,13 @@
 '''
-GStreamer video sink widget
+GStreamer video player widget
 '''
-# TODO: add visual cue on hover
-# TODO separate widget (GstPipelineViewer(pipeline)) from pipeline and negotiation logic!
+# TODO: improve visual cue on hover
+# TODO: decouple widget (GstPipelineViewer(pipeline)) from pipeline and negotiation logic!
 
 from gi.repository import Gst, Gtk, Adw, Gio
 import gi
 gi.require_version('Gst', '1.0')
-from .libpipeline import PipelineFactory
+from .libpipeline import PipelineService
 
 class GstMirrorWidget(Gtk.Box):
     def __init__(self, port_sink, capture_input=False):
@@ -33,15 +33,53 @@ class GstMirrorWidget(Gtk.Box):
             return True
 
         try:
-            self._bin = PipelineFactory().make_pipeline(self.port_sink)
+            self._bin = PipelineService().create_sink_pipeline(self.port_sink)
             # self._bin = Gst.parse_bin_from_description('rtspsrc location="rtsp://localhost:8554/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin ', True)
             pipeline = Gst.Pipeline()
             pipeline.get_bus().connect('message', _on_message)
-            gtksink = pipeline.get_factory().make(PipelineFactory()._find_sink(), "sink")
+            gtksink = pipeline.get_factory().make(PipelineService().find_sink(), "sink")
             pipeline.add(self._bin)
             pipeline.add(gtksink)
             # Link the pipeline to the sink that will display the video.
             self._bin.link(gtksink)
+
+            if self.gsettings.get_boolean('use-clappersink'):
+                widget = gtksink.props.widget
+                gtksink.props.widget.show()
+            else:
+                paintable = gtksink.props.paintable
+                widget = Gtk.Picture.new_for_paintable(paintable)
+                widget.set_size_request(300, 250)
+                widget.set_hexpand(True)
+                widget.set_vexpand(True)
+            
+            widget.add_css_class("mirror-widget")
+
+            # connect to input event handlers via event controller
+            if self.capture_input:
+                gesture = [
+                    ( Gtk.GestureClick, ['pressed', 'released'], self.handle_input_event ),
+                    ( Gtk.GestureSwipe, ['swipe'], self.handle_input_event ),
+                    ( Gtk.GestureDrag, ['drag-begin', 'drag-update', 'drag-end'], self.handle_input_event ),
+                    ( Gtk.GestureLongPress, ['pressed'], self.handle_input_event ),
+                    ( Gtk.GesturePan, ['pan'], self.handle_input_event ),
+                    ( Gtk.GestureRotate, ['angle-changed'], self.handle_input_event ),
+                    ( Gtk.GestureStylus, ['down', 'up', 'motion'], self.handle_input_event ),
+                    ( Gtk.GestureZoom, ['scale-changed'], self.handle_input_event ),
+                ]
+
+                for g in gesture:
+                    gesture = g[0]()
+                    for e in g[1]:
+                        gesture.connect(e, g[2])
+                    widget.add_controller(gesture)
+
+
+            self.prepend(widget)
+            widget.show()
+            # Start the video
+            pipeline.set_state(Gst.State.PLAYING)
+        
         except Exception as e:
             def _on_response(dialog, response_id):
                 if response_id == 'close':
@@ -53,56 +91,23 @@ class GstMirrorWidget(Gtk.Box):
                     dialog.destroy()
 
             dialog = Adw.MessageDialog.new(
-                None,
-                "Your pipeline blew up. 💣", "Please check the console for a more meaningful log."
+                None, # TODO link to parent window , TODO move dialog to separate helper and use it for all exceptions, TODO hide fullscreen
+                "Your pipeline blew up. 💣", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
             )
             print("Error: %s" % e)
+            dialog.set_body_use_markup(True)
             dialog.add_response("close", "Close")
             dialog.add_response("reset", "_Reset Settings")
             dialog.connect("response", _on_response)
             dialog.show()
 
-        if self.gsettings.get_boolean('use-clappersink'):
-            widget = gtksink.props.widget
-            gtksink.props.widget.show()
-        else:
-            paintable = gtksink.props.paintable
-            widget = Gtk.Picture.new_for_paintable(paintable)
-            widget.set_size_request(300, 250)
-            widget.set_hexpand(True)
-            widget.set_vexpand(True)
 
-        widget.add_css_class("mirror-widget")
-        # connect to input event handlers via event controller
-        if self.capture_input:
-            gesture = [
-                ( Gtk.GestureClick, ['pressed', 'released'], self.handle_input_event ),
-                ( Gtk.GestureSwipe, ['swipe'], self.handle_input_event ),
-                ( Gtk.GestureDrag, ['drag-begin', 'drag-update', 'drag-end'], self.handle_input_event ),
-                ( Gtk.GestureLongPress, ['pressed'], self.handle_input_event ),
-                ( Gtk.GesturePan, ['pan'], self.handle_input_event ),
-                ( Gtk.GestureRotate, ['angle-changed'], self.handle_input_event ),
-                ( Gtk.GestureStylus, ['down', 'up', 'motion'], self.handle_input_event ),
-                ( Gtk.GestureZoom, ['scale-changed'], self.handle_input_event ),
-            ]
-
-            for g in gesture:
-                gesture = g[0]()
-                for e in g[1]:
-                    gesture.connect(e, g[2])
-                widget.add_controller(gesture)
-
-
-        self.prepend(widget)
-        widget.show()
-        # Start the video
-        pipeline.set_state(Gst.State.PLAYING)
-
+    # TODO: parse and send over input events
     def handle_input_event(self, gesture, a, b, c = None, d = None):
         print("GstMirrorWidget: input event: %s %s %s %s %s" % (gesture, a, b, c, d))
         return True
 
-    # Kill pipeline when widget is destroyed.
+    # Kills the open pipeline when the player widget is destroyed.
     def _on_destroy(self, widget):
         print("GstMirrorWidget: destroying widget")
         self._bin.set_state(Gst.State.NULL)

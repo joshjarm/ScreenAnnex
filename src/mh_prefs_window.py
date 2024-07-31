@@ -7,7 +7,7 @@ gi.require_version("Adw", "1")
 class MhPrefsWindow(Adw.PreferencesWindow):
     __gtype_name__ = 'MhPrefsWindow'
 
-    pref_enable = Gtk.Template.Child()
+    pref_enable = Gtk.Template.Child() # TODO: hide the two-tab view when not enabled?
     prefs_group_transmission = Gtk.Template.Child()
     prefs_group_playback = Gtk.Template.Child()
     
@@ -75,7 +75,7 @@ class MhPrefsWindow(Adw.PreferencesWindow):
             self.gsettings.bind(key, widget, 'text', Gio.SettingsBindFlags.DEFAULT)
         for key, widget in self.pref_switches:
             self.gsettings.bind(key, widget, 'active', Gio.SettingsBindFlags.DEFAULT)
-        for key, widget in self.pref_spins:
+        for key, widget in self.pref_spins: # TODO: broken!!
             self.gsettings.bind(key, widget, 'value', Gio.SettingsBindFlags.DEFAULT)
 
         self.pref_enable.connect('notify::active', self.toggle_scary_prefs)

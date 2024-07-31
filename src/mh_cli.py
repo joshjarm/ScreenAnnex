@@ -1,14 +1,15 @@
-# Mirrorhall CLI
+# Mirror Hall CLI frontend
 
 import argparse, sys, gi
 gi.require_version('Gst', '1.0')
 gi.require_version('Gio', '2.0')
 from gi.repository import Gst, GLib, Gio
 
-from .libbrokecast import MhNetworkDeviceData, MirrorNetworkService
+from .libcast import MhNetworkDeviceData, MirrorNetworkService
 from .libmirror import MirrorService
-from .libpipeline import PipelineFactory
+from .libpipeline import PipelineService
 
+# Entry point of CLI frontend
 def run(version):
     print('Mirrorhall CLI - version %s' % version)
     print('Tip: run with GST_DEBUG=3 for debugging output\n')
@@ -19,7 +20,7 @@ def run(version):
     if args.command == 'cast':
         cast(args.args[0], int(args.args[1]), int(args.args[2]) if len(args.args) > 2 else 1280, int(args.args[3]) if len(args.args) > 3 else 720)
     elif args.command == 'make-mirror':
-        make_mirror(*args.args)
+        make_mirror(int(args.args[0]) if len(args.args) > 0 else 800, int(args.args[1]) if len(args.args) > 1 else 480)
     elif args.command == 'sink':
         sink(int(args.args[0]), len(args.args) > 1 and args.args[1] == 'print')
     else:
@@ -30,7 +31,8 @@ def run(version):
         print(' -> creates virtual screen and outputs PipeWire handle\n')
         print('mirrorhall sink [port] [print?]')
         print(' -> starts accepting virtual streams on [port]')
-        
+
+# Casts to the specified host and port 
 def cast(host: str, port: int, width=1280, height=720):
     print("Casting to %s:%d" % (host, port))
     print("Resolution: %dx%d" % (width, height))
@@ -43,6 +45,7 @@ def cast(host: str, port: int, width=1280, height=720):
     loop = GLib.MainLoop()
     loop.run()
 
+# Creates a virtual Mutter display for the given resolution
 def make_mirror(width = 1280, height = 720):
     print("Creating virtual screen with resolution %dx%d" % (width, height))
     print("Press Ctrl+C to destroy\n")
@@ -52,12 +55,13 @@ def make_mirror(width = 1280, height = 720):
     loop = GLib.MainLoop()
     loop.run()
 
+# Starts a GStreamer video sink for the given port in a new window
 def sink(port: int, dry=False):
     print("Sink started on port %d - press Ctrl+C to stop" % port)
 
     net_service = MirrorNetworkService(port)
     net_service.mdns_start_announce()
-    pipeline_desc = PipelineFactory().generate_pipeline_description(port) + ' ! autovideosink'
+    pipeline_desc = PipelineService().create_sink_pipeline_description(port) + ' ! autovideosink'
     print("$ gst-launch-1.0 %s" % pipeline_desc)
     if not dry:
         pipeline = Gst.parse_bin_from_description(pipeline_desc, True)

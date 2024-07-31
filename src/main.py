@@ -1,3 +1,6 @@
+'''
+Entry point of the Mirror Hall application
+'''
 import sys, subprocess, socket, gi, random, os
 
 gi.require_version('Gtk', '4.0')
@@ -6,21 +9,22 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Gdk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
 from .mh_prefs_window import MhPrefsWindow
-from .libbrokecast import MirrorNetworkService, MhNetworkDeviceData
+from .libcast import MirrorNetworkService, MhNetworkDeviceData
 from .libmirror import MirrorService
 
-
+# Main application singleton
 class MirrorhallApplication(Adw.Application):
-    """The main application singleton class."""
-
-    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, port_sink: int, debug):
-        session_id = '-sess'+str(random.random() * 1000) if debug else ''# to launch many instances at the same time
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, debug):
+        session_id = '-sess'+str(random.random() * 100000) if debug else ''# hack to allow launching many instances at the same time
+        if debug:
+            print("Running in MH_MULTI debug mode.. Multiple app instances allowed.")
+        
         super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
         self.net_service = net_service
         self.dbus_service = dbus_service
-        self.port_sink = port_sink
+        self.sink_port = sink_port
         self.create_action('quit', lambda *_: self.quit(), ['<primary>q'])
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
@@ -30,30 +34,24 @@ class MirrorhallApplication(Adw.Application):
             self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action)
 
     def do_activate(self):
-        """Called when the application is activated.
-
-        We raise the application's main window, creating it if
-        necessary.
-        """
         win = self.props.active_window
         if not win:
-            win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, port_sink=self.port_sink, application=self)
+            win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, sink_port=self.sink_port, application=self)
         win.present()
         self._update_resolutions(win.get_surface())
 
     def on_about_action(self, widget, _):
-        """Callback for the app.about action."""
         about = Adw.AboutWindow(transient_for=self.props.active_window,
                                 application_name='Mirror Hall',
                                 application_icon='eu.nokun.MirrorHall',
                                 developer_name='Raffaele T. (nokun)',
                                 version='0.1.0',
                                 developers=['Raffaele T. (nokun)'],
-                                copyright='© 2023 nokun')
+                                website='https://nokun.eu',
+                                copyright='© 2024 nokun.eu. Released under GNU GPL v3')
         about.present()
 
     def on_preferences_action(self, widget, _):
-        """Callback for the app.preferences action."""
         window = MhPrefsWindow(transient_for=self.props.active_window)
         window.show()
 
@@ -143,12 +141,10 @@ class MirrorhallApplication(Adw.Application):
         cancel_button = Gtk.Button.new_with_label("Cancel")
         connect_button.connect("clicked", handle_click)
         cancel_button.connect("clicked", lambda button: dialog.close())
-
         header_bar.pack_start(cancel_button)
         header_bar.pack_end(connect_button)
+
         dialog.set_titlebar(header_bar)
-
-
         dialog.show()
 
     def gnome_settings_available(self):
@@ -176,23 +172,16 @@ class MirrorhallApplication(Adw.Application):
                 print("gnome-control-center not found")
 
 
+    # Adds an application action
     def create_action(self, name, callback, shortcuts=None):
-        """Add an application action.
-
-        Args:
-            name: the name of the action
-            callback: the function to be called when the action is
-              activated
-            shortcuts: an optional list of accelerators
-        """
         action = Gio.SimpleAction.new(name, None)
         action.connect("activate", callback)
         self.add_action(action)
         if shortcuts:
             self.set_accels_for_action(f"app.{name}", shortcuts)
 
-    # e.g. #["1920x1080", "1280x720", "640x480"],
-    # TODO: is this correct?
+    # Update supported resolutions
+    # TODO: is this correct? embed better compatibility
     def _update_resolutions(self, surface):
         display = Gdk.Display.get_default()
         monitor = display.get_monitor_at_surface(surface)
@@ -203,29 +192,26 @@ class MirrorhallApplication(Adw.Application):
 
         self.net_service.set_resolutions([
             "{}x{}".format(x,y),
-            "{}x{}".format(int(x*2/3),int(y*2/3)), # hardcoded lower-res stream
+            "{}x{}".format(int(x*2/3),int(y*2/3)), # hardcoded lower-res scaled stream
             "{}x{}".format(int(x/2),int(y/2)) # hardcoded half-res stream
         ])
 
 
-"""The application's entry point."""
+# Application entry point
 def main(version):
     settings = Gio.Settings.new("eu.nokun.MirrorHall")
-    # port_sink for now is randomly chosen between 6901 and 6999. yes, you can be unlucky.
+    # sink_port for now is randomly chosen between 6901 and 6999. yes, you can be unlucky.
     if settings.get_int('sink-port') == 0:
-        port_sink = 6901 + random.randint(0, 98)
+        sink_port = 6901 + random.randint(0, 98)
 
-    net_service = MirrorNetworkService(port_sink)
+    net_service = MirrorNetworkService(sink_port)
     dbus_service = MirrorService()
     net_service.mdns_start_discover()
-    print("mirrorhall: Backend loaded.")
-    # net_service.mdns_start_announce()
+    print("mirrorhall: network backend loaded.")
+
 
     debug = os.getenv("MH_MULTI")
-    if debug:
-        print("Running in debug mode (multiple instances possible)")
-
-    app = MirrorhallApplication(net_service, dbus_service, port_sink, debug)
+    app = MirrorhallApplication(net_service, dbus_service, sink_port, debug)
     return app.run(sys.argv)
 
 

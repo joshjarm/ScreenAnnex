@@ -1,5 +1,5 @@
 '''
-Device item widget in selector grid
+Represents a network device item in the device selector grid
 '''
 
 from gi.repository import Adw
@@ -16,7 +16,7 @@ class MhDeviceItem(Gtk.ToggleButton):
     device_icon = Gtk.Template.Child()
     spinner = Gtk.Template.Child()
 
-    def __init__(self, device, **kwargs):
+    def __init__(self, device, **kwargs): # TODO: TypeError bugs
         # add properties : device_name, device_role, device_info_1
         super().__init__(**kwargs)
         self.device = device

@@ -1,100 +1,107 @@
+'''
+Generates hardware-specific GStreamer video pipelines for optimized streaming
+'''
+
 import gi
 gi.require_version('Gst', '1.0')
 from gi.repository import Gst, GLib, Gio
 
-class PipelineFactory:
-    def __init__(self):
+class PipelineService:
+    # Hardware compatible with the available sources, sorted by preference
+    known_decoders = [
+        {   # Generic libav - TODO: move below, also because it's sw based?
+            'name': 'avdec_h264',
+            'args': '',
+            'h264parse': False,
+        },
+        {   # NVidia devices
+            'name': 'omxh264dec',
+            'args': '',
+            'h264parse': False,
+        },
+        {   # Intel / AMD using VAAPI - TODO: is this the newer one?
+            'name': 'vah264dec',
+            'args': '',
+            'h264parse': False,
+        },
+        {   # Qualcomm / Venus
+            'name': 'v4l2h264dec',
+            'args': '',
+            'h264parse': True,
+        },
+    ]
+    gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
+    
+    def __init__(self) -> None:
         Gst.init(None)
-        Gst.init_check(None)
         GLib.threads_init()
 
-        self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
-
-
-    def generate_pipeline_description(self, port):
-        return '%s ! queue ! %s' % (self._find_source(port), self._find_decoder())
+    # Returns a GStreamer sink pipeline description for the given port
+    def create_sink_pipeline_description(self, port) -> str:
+        # TODO: fallback pipeline using switchbin?
+        source, options, caps = self.find_source(port)
+        return '%s %s ! %s ! queue ! %s' % (source, options, caps, self.find_decoder())
             
 
-    def make_pipeline(self, port):
-        pipeline_desc = self.generate_pipeline_description(port)
-
-
+    # Builds a GStreamer sink pipeline object on a given port
+    def create_sink_pipeline(self, port):
         if self.gsettings.get_string('force-decode-pipeline') != '':
             print("Forcing decode pipeline:\t%s" % self.gsettings.get_string('force-decode-pipeline'))
             print("instead of generated pipeline:\t%s" % pipeline_desc)
             pipeline_desc = self.gsettings.get_string('force-decode-pipeline')
+        else:
+            pipeline_desc = self.create_sink_pipeline_description(port)
+
 
         print("Using pipeline: " + pipeline_desc)
         return Gst.parse_bin_from_description(pipeline_desc, True)
 
-    def _find_source(self, port):
-        sources = [
-            ['udpsrc',
-                'port=%d ! application/x-rtp, clock-rate=(int)90000, media=(string)video, format=I420, encoding-name=(string)H264, payload=(int)96, stream-format=(string)byte-stream ! queue ! rtph264depay' % (port)],
-            # ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)], # TODO
-            # indicates that the system is broken
-            ['videotestsrc', 'pattern=ball']
+    # Picks the best available source for the incoming stream
+    def find_source(self, port):
+        # GStreamer sources supporting this stream, sorted by preference
+        # [ source, options, caps ]
+        known_sources = [
+            (
+                'udpsrc',
+                'port=%d' % port, 
+                'application/x-rtp, clock-rate=(int)90000, media=(string)video, format=I420, encoding-name=(string)H264, payload=(int)96, stream-format=(string)byte-stream ! queue ! rtph264depay'
+            ),
+            # TOOD: ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)],
+            # TODO: use fallback pipeline to indicate if the receiver is broken?
         ]
-        for source, options in sources:
+        for source, options, caps in known_sources:
             if Gst.ElementFactory.find(source):
-                print("Using source: %s %s" % (source, options))
-                return '%s %s' % (source, options)
+                print("Using source: %s %s with caps %s" % (source, options, caps))
+                return (source, options, caps)
+        
+        raise Exception('No compatible source has been found. Is GStreamer fully installed?')
 
-    '''
-    This should choose the best decoder available
-    '''
-
-    def _find_decoder(self):
-        known_decoders = [
-            {
-                'name': 'avdec_h264',
-                'args': '',
-                'h264parse': False,
-            },   # misc?
-            {
-                'name': 'omxh264dec',
-                'args': '',
-                'h264parse': False,
-            },  # nvidia stuff
-            {
-                'name': 'vah264dec',
-                'args': '',
-                'h264parse': False,
-            },  # intel / amd - a bit broken
-            {
-                'name': 'vah264dec',
-                'args': '',
-                'h264parse': False,
-            },  # intel / amd (sort of)
-            {
-                'name': 'v4l2h264dec',
-                'args': '',
-                'h264parse': True,
-            },  # qcom / venus
-        ]
-
-
+    # Picks the best available decoder
+    def find_decoder(self):
         if self.gsettings.get_string('force-decode-pipeline'):
             print("Forcing decode pipeline: %s" % self.gsettings.get_string('force-decode-pipeline'))
             return self.gsettings.get_string('force-decode-pipeline')
+
         if self.gsettings.get_boolean('force-encode-software'):
             print("Forcing software decoder (openh264dec)")
-            return 'openh264dec ! videoconvert'
+            return 'openh264dec ! videoconvert' # TODO: this or libav? move into below?
 
-        for decoder in known_decoders:
+        for decoder in self.known_decoders:
             if Gst.ElementFactory.find(decoder['name']):
                 print("Best decoder: %s %s" % (decoder['name'], decoder['args']))
                 parser = 'h264parse ! ' if decoder['h264parse'] else ''
                 return ('%s%s %s  ! queue ! videoconvert' % (parser, decoder['name'], decoder['args']))
-        raise Exception("No suitable decoder installed")
+        
+        raise Exception("No suitable decoder installed. Some additional GStreamer plug-in might be needed")
 
-    def _find_sink(self):
+    # Picks an available video sink for the GTK 4 window
+    def find_sink(self):
         use_clapper = self.gsettings.get_boolean('use-clappersink')
         sink = 'clappersink' if use_clapper else 'gtk4paintablesink'
         if Gst.ElementFactory.find(sink):
             print("Using sink: %s" % sink)
             return sink
         else:
-            raise Exception("No suitable sink installed")
+            raise Exception("Player plug-in '%s' not installed"%sink)
 
 
