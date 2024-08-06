@@ -31,7 +31,8 @@
         "--socket=session-bus",
         "--filesystem=xdg-run/pipewire-0",
         "--talk-name=org.freedesktop.Flatpak",
-        "--env=GST_DEBUG=2"
+        "--env=GST_DEBUG=2",
+        "--env=GST_PLUGIN_PATH=/app/lib64/gstreamer-1.0:/app/lib/gstreamer-1.0:"
     ],
     "cleanup": [
         "/include",
@@ -90,7 +91,7 @@
                 {
                     "type": "git",
                     "url": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs",
-                    "tag": "0.12.6"
+                    "tag": "0.13.0"
                 }
             ],
             "build-options": {

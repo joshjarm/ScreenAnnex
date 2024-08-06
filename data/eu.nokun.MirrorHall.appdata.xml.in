@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop">
   <id>eu.nokun.MirrorHall.desktop</id>
-  <name translatable="no">MirrorHall</name>
+  <name translatable="no">Mirror Hall</name>
   <developer_name translatable="no">Raffaele T.</developer_name>
   <url type="homepage">https://nokun.eu/mirrorhall</url>
   <url type="bugtracker">https://gitlab.gnome.org/r/mirrorhall/-/issues</url>
@@ -9,7 +9,7 @@
 	Use Linux devices as virtual displays in a peer-to-peer fashion
   </summary>
   <description>
-	<p>MirrorHall turns any Linux device in a second display.</p>
+	<p>Mirror Hall turns any Linux device in a second display.</p>
   </description>
   <categories>
     <category>Network</category>
