@@ -1,7 +1,7 @@
 '''
 GStreamer video player widget
 '''
-# TODO: improve visual cue on hover
+# TODO: improve visual cue on hover?
 # TODO: decouple widget (GstPipelineViewer(pipeline)) from pipeline and negotiation logic!
 
 from gi.repository import Gst, Gtk, Adw, Gio
@@ -10,13 +10,16 @@ gi.require_version('Gst', '1.0')
 from .libpipeline import PipelineService
 
 class GstMirrorWidget(Gtk.Box):
-    def __init__(self, port_sink, capture_input=False):
+    def __init__(self, port_sink, parent_window, fullscreen_button=None, capture_input=False):
         super(GstMirrorWidget, self).__init__()
         self.connect('realize', self._on_realize)
         self.connect('destroy', self._on_destroy)
         self.port_sink = port_sink
+        self.parent_window = parent_window
         self.capture_input = capture_input
+        self.fullscreen_button = fullscreen_button
         self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
+        self.set_tooltip_text("Click to toggle fullscreen")
 
     def _on_realize(self, _):
         def _on_message(bus, message):
@@ -79,6 +82,9 @@ class GstMirrorWidget(Gtk.Box):
             widget.show()
             # Start the video
             pipeline.set_state(Gst.State.PLAYING)
+
+            if self.fullscreen_button:
+                self.fullscreen_button.set_visible(True)
         
         except Exception as e:
             def _on_response(dialog, response_id):
@@ -91,7 +97,7 @@ class GstMirrorWidget(Gtk.Box):
                     dialog.destroy()
 
             dialog = Adw.MessageDialog.new(
-                None, # TODO link to parent window , TODO move dialog to separate helper and use it for all exceptions, TODO hide fullscreen
+                self.parent_window,
                 "Your pipeline blew up. 💣", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
             )
             print("Error: %s" % e)
@@ -101,6 +107,8 @@ class GstMirrorWidget(Gtk.Box):
             dialog.connect("response", _on_response)
             dialog.show()
 
+            if self.fullscreen_button:
+                self.fullscreen_button.set_visible(False)
 
     # TODO: parse and send over input events
     def handle_input_event(self, gesture, a, b, c = None, d = None):

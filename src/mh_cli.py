@@ -62,6 +62,7 @@ def sink(port: int, dry=False):
     net_service = MirrorNetworkService(port)
     net_service.mdns_start_announce()
     pipeline_desc = PipelineService().create_sink_pipeline_description(port) + ' ! autovideosink'
+    print("Tip: You can use this command to replicate the pipeline outside of Mirror Hall.\n")
     print("$ gst-launch-1.0 %s" % pipeline_desc)
     if not dry:
         pipeline = Gst.parse_bin_from_description(pipeline_desc, True)

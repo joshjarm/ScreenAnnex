@@ -16,6 +16,7 @@ from .mh_player import GstMirrorWidget
 class MirrorhallWindow(Adw.ApplicationWindow):
     __gtype_name__ = 'MirrorhallWindow'
     sink_port = None
+    set_prefer_dark_mode = None
 
     header_bar = Gtk.Template.Child()
     label = Gtk.Template.Child()
@@ -32,7 +33,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     listbox_devices = Gtk.Template.Child()
     mh_device_item = Gtk.Template.Child()
     toast_overlay = Gtk.Template.Child()
-    toast = Adw.Toast(title="Click anywhere to exit fullscreen")
+    toast = Adw.Toast(title="Tap anywhere to toggle fullscreen mode")
 
     def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, **kwargs):
         super().__init__(**kwargs)
@@ -45,7 +46,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.btn_fullscreen.connect("clicked", self.toggle_fullscreen)
 
         gesture = Gtk.GestureClick()
-        gesture.connect("pressed", self.toggle_fullscreen)
+        gesture.connect("released", self.toggle_fullscreen)
         self.video_player.add_controller(gesture)
 
         self.set_device_list([])
@@ -58,7 +59,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     # Binds the GStreamer player widget to the pipeline
     def setup_video_player(self):
-        player = GstMirrorWidget(self.sink_port)
+        player = GstMirrorWidget(self.sink_port, self, self.btn_fullscreen)
         while self.video_player.get_first_child():
             self.video_player.remove(self.video_player.get_first_child())
         self.video_player.append(player)
@@ -68,7 +69,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         if self.is_fullscreen():
             self.server_label.set_visible(True)
             self.server_ip_list.set_visible(True)
-            self.btn_fullscreen.set_visible(True)
+            # self.btn_fullscreen.set_visible(True) - We do not show it anymore
             self.main_view.add_css_class("padded-view")
             self.unfullscreen()
             self.header_bar.set_visible(True)
@@ -86,6 +87,17 @@ class MirrorhallWindow(Adw.ApplicationWindow):
                 self.toast_overlay.add_toast(self.toast)
                 self.toast = None
 
+    # Sets the dark mode for the window
+    def set_dark_mode(self, dark_mode):
+            style_manager = Adw.StyleManager.get_default()
+            if dark_mode:
+                # TODO: respect background when dark mode is on
+                # style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+                self.outer_box.add_css_class("psychedelic-bg")
+            else:
+                style_manager.set_color_scheme(Adw.ColorScheme.DEFAULT)
+                self.outer_box.remove_css_class("psychedelic-bg")
+
     def switch_role_cb(self, button):
         if self.main_view.get_visible_child_name() == "client_view":
             # TODO - calling asynchronously would be nicer in theory, as would be backend loading
@@ -98,17 +110,17 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.dbus_service.stop_all_streams()
             self.server_ip_list.set_markup("Available at <b>{}</b>, port <b>{}</b>".format(self.net_service.get_iface_ip(), self.sink_port))
 
+            self.set_dark_mode(True)
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
-            self.outer_box.add_css_class("psychedelic-bg")
 
         else:
             self.net_service.mdns_stop_announce()
             self.net_service.mdns_start_discover()
 
+            self.set_dark_mode(False)
             self.main_view.set_visible_child_name("client_view")
             self.switch_role.set_label("Turn Into a Mirror")
-            self.outer_box.remove_css_class("psychedelic-bg")
 
         self.main_view.show()
 

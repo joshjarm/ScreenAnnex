@@ -9,7 +9,7 @@ from gi.repository import Gst, GLib, Gio
 class PipelineService:
     # Hardware compatible with the available sources, sorted by preference
     known_decoders = [
-        {   # Generic libav - TODO: move below, also because it's sw based?
+        {   # Generic libav - software-based but pretty fast and reliable
             'name': 'avdec_h264',
             'args': '',
             'h264parse': False,
@@ -19,7 +19,12 @@ class PipelineService:
             'args': '',
             'h264parse': False,
         },
-        {   # Intel / AMD using VAAPI - TODO: is this the newer one?
+        {   # Intel / AMD using VAAPI - new plugin
+            'name': 'vaapih264dec',
+            'args': '',
+            'h264parse': False,
+        },
+        {   # Intel / AMD using VAAPI - bad plugin
             'name': 'vah264dec',
             'args': '',
             'h264parse': False,
@@ -64,7 +69,7 @@ class PipelineService:
             (
                 'udpsrc',
                 'port=%d' % port, 
-                'application/x-rtp, clock-rate=(int)90000, media=(string)video, format=I420, encoding-name=(string)H264, payload=(int)96, stream-format=(string)byte-stream ! queue ! rtph264depay'
+                'application/x-rtp, clock-rate=90000, media=video, format=I420, encoding-name=H264, payload=96, stream-format=byte-stream ! queue ! rtph264depay'
             ),
             # TOOD: ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)],
             # TODO: use fallback pipeline to indicate if the receiver is broken?
@@ -103,5 +108,6 @@ class PipelineService:
             return sink
         else:
             raise Exception("Player plug-in '%s' not installed"%sink)
+
 
 

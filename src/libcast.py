@@ -72,7 +72,7 @@ class MirrorNetworkService:
                     if b"mhcast_hostname" in props.keys(): # and if not equal to this device :)
                         dname = props[b"mhcast_name"].decode("utf-8")
                         hostname = info.server
-                        ipaddr = socket.inet_ntoa(info.addresses[0])
+                        ipaddr = info.parsed_addresses()[0]
                         resolutions = props[b"mhcast_resolutions"].decode("utf-8").split(",")
                         is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
                         icon = "phone" if is_phone else "computer"
@@ -83,7 +83,7 @@ class MirrorNetworkService:
                         
                         print("Resolved a new service: " + dname)
                         print("  host: " + hostname + ":" + str(port) + " (" + str(ipaddr) + ")")
-                        print("  addresses: " + str(info.addresses))
+                        print("  addresses: " + str(info.parsed_addresses()))
                         print("  properties: " + str(props))
         elif state_change is ServiceStateChange.Removed:
             print("Removed a service: " + name)

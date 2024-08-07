@@ -161,12 +161,14 @@ class MirrorService:
         x264_tune = 'tune=zerolatency' if self.gsettings.get_boolean('x264-zerolatency') else ''
         # should be sorted by preference
         encoders = [
-            ["vah264enc", "bitrate=%d"%bitrate],
             ["x264enc", "%s bitrate=%d speed-preset=%s"%(x264_tune, bitrate,x264_preset)],
+            ["vaapih264enc", "bitrate=%d"%bitrate],
+            ["vah264enc", "bitrate=%d"%bitrate],
             ["avenc_h264_omx","bitrate=%d"%bitrate],
             ["avenc_h264_v4l2m2m",""],
             ["v4l2h264enc",""],
-            ["avenc_h264_vaapi",""],
+            ["avenc_h264_vaapi",""],            
+            ["avdec_h264","bitrate=%d"%bitrate],
             ["openh264enc",""]
         ]
 

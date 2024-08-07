@@ -21,6 +21,7 @@
 .psychedelic-bg headerbar {
 	background-color: transparent;
 	border-bottom: 0px;
+	color: #fff;
 }
 
 .pill{
@@ -57,4 +58,9 @@
     background-color: black;
     outline: 5px solid black;
     outline-offset: -5px;
+}
+.mirror-widget:active {
+	background-color: black;
+	outline: 5px solid @blue_5;
+	outline-offset: -5px;
 }
