@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
     <requires lib="gtk" version="4.0" />
-    <template class="MhPrefsWindow" parent="AdwPreferencesWindow">
+    <template class="MhPreferencesWindow" parent="AdwPreferencesWindow">
         <property name="default-width">800</property>
         <property name="default-height">600</property>
         <property name="title" translatable="true">Advanced Preferences</property>
@@ -17,6 +17,7 @@
                         <child>
                             <object class="AdwSwitchRow" id="pref_enable">
                                 <property name="title" translatable="true"> I like to break things 💣</property>
+                                <property name="subtitle">Turn off to restore default preferences</property>
                             </object>
                         </child>
                     </object>
@@ -24,8 +25,8 @@
 
                 <child>
                     <object class="AdwPreferencesGroup" id="prefs_group_transmission">
-                        <property name="title" translatable="true">Transmission</property>
-                        <property name="description" translatable="true">Things related to creating the virtual display and sending it to another device.</property>
+                        <property name="title" translatable="true">Streaming</property>
+                        <property name="description" translatable="true">Things related to creating the virtual display and transmitting it to another device.</property>
 
                         <child>
                             <object class="AdwSwitchRow" id="pref_force_software_encode">
@@ -74,16 +75,43 @@
                         <child>
                             <object class="AdwSpinRow" id="pref_bitrate">
                                 <property name="title" translatable="true">Bitrate</property>
+                                <property name="adjustment">
+                                    <object class="GtkAdjustment">
+                                        <property name="lower">1000</property>
+                                        <property name="upper">30000</property>
+                                        <property name="value">6500</property>
+                                        <property name="page-increment">1000</property>
+                                        <property name="step-increment">100</property>
+                                    </object>
+                                </property>
                             </object>
                         </child>
                         <child>
                             <object class="AdwSpinRow" id="pref_sink_port">
-                                <property name="title" translatable="true">Sink Port</property>
+                                <property name="title" translatable="true">Sink Port (0 = random)</property>
+                                <property name="adjustment">
+                                    <object class="GtkAdjustment">
+                                        <property name="lower">0</property>
+                                        <property name="upper">65535</property>
+                                        <property name="value">0</property>
+                                        <property name="page-increment">10</property>
+                                        <property name="step-increment">1</property>
+                                    </object>
+                                </property>
                             </object>
                         </child>
                         <child>
                             <object class="AdwSpinRow" id="pref_framerate">
                                 <property name="title" translatable="true">Framerate</property>
+                                <property name="adjustment">
+                                    <object class="GtkAdjustment">
+                                        <property name="lower">0</property>
+                                        <property name="upper">60</property>
+                                        <property name="value">30</property>
+                                        <property name="page-increment">10</property>
+                                        <property name="step-increment">1</property>
+                                    </object>
+                                </property>
                             </object>
                         </child>
                         <child>
@@ -136,7 +164,7 @@
                         </child>
                         <child>
                             <object class="AdwSwitchRow" id="pref_use_clappersink">
-                                <property name="title" translatable="true">Use clappersink</property>
+                                <property name="title" translatable="true">Prefer clappersink over gtk4paintablesink</property>
                             </object>
                         </child>
                         <child>
@@ -149,6 +177,13 @@
                                 <property name="title" translatable="true">GStreamer decoder pipeline</property>
                             </object>
                         </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="AdwPreferencesGroup" id="prefs_group_playback_empty">
+                        <property name="title" translatable="true">Advanced preferences are disabled</property>
+                        <property name="visible">false</property>
+                        <property name="description" translatable="true">Make sure to tick the ☢️ switch beforehand</property>
                     </object>
                 </child>
             </object>

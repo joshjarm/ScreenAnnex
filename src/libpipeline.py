@@ -102,12 +102,16 @@ class PipelineService:
     # Picks an available video sink for the GTK 4 window
     def find_sink(self):
         use_clapper = self.gsettings.get_boolean('use-clappersink')
-        sink = 'clappersink' if use_clapper else 'gtk4paintablesink'
-        if Gst.ElementFactory.find(sink):
-            print("Using sink: %s" % sink)
-            return sink
-        else:
-            raise Exception("Player plug-in '%s' not installed"%sink)
+        sinks = ['gtk4paintablesink', 'clappersink']
+        if use_clapper:
+            sinks.reverse()
+        
+        for sink in sinks:
+            if Gst.ElementFactory.find(sink):
+                print("Using sink: %s" % sink)
+                return sink
+        
+        raise Exception("No suitable video sink found. Please install one of the following:\n%s" % sinks)
 
 
 

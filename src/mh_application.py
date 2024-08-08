@@ -8,7 +8,7 @@ gi.require_version('Adw', '1')
 
 from gi.repository import Gtk, Gdk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
-from .mh_prefs_window import MhPrefsWindow
+from .mh_prefs_window import MhPreferencesWindow
 from .libcast import MirrorNetworkService, MhNetworkDeviceData
 from .libmirror import MirrorService
 
@@ -52,7 +52,7 @@ class MirrorhallApplication(Adw.Application):
         about.present()
 
     def on_preferences_action(self, widget, _):
-        window = MhPrefsWindow(transient_for=self.props.active_window)
+        window = MhPreferencesWindow(transient_for=self.props.active_window)
         window.show()
 
 

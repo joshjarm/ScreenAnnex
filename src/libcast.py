@@ -31,11 +31,10 @@ class MirrorNetworkService:
             "_mhcast._tcp.local.",
             self.instance_name + "._mhcast._tcp.local.",
             addresses=[socket.inet_aton(self.data.ipaddr)],
-            port=5200, # TODO: ?
+            port=self.data.port,
             properties={
                 "mhcast_name": self.data.name,
                 "mhcast_hostname": self.data.hostname,
-                "mhcast_port": str(self.data.port),
                 "mhcast_resolutions": ",".join(self.data.resolutions),
                 "mhcast_supported_codecs": ",".join(self.data.supported_codecs),
                 "mhcast_version": "0.0.1-alpha",
@@ -69,14 +68,14 @@ class MirrorNetworkService:
             if info:
                 props = info.properties
                 if props:
-                    if b"mhcast_hostname" in props.keys(): # and if not equal to this device :)
+                    if b"mhcast_hostname" in props.keys():
                         dname = props[b"mhcast_name"].decode("utf-8")
                         hostname = info.server
                         ipaddr = info.parsed_addresses()[0]
+                        port = info.port
                         resolutions = props[b"mhcast_resolutions"].decode("utf-8").split(",")
                         is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
                         icon = "phone" if is_phone else "computer"
-                        port = int(props[b"mhcast_port"].decode("utf-8"))
                         supported_codecs = props[b"mhcast_supported_codecs"].decode("utf-8").split(",")
                         self.device_list[name] = MhNetworkDeviceData(dname, hostname, port, ipaddr, resolutions, icon, supported_codecs)
                         

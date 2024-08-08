@@ -39,7 +39,7 @@ class MirrorService:
     def start_stream(self, device, virtual_width, virtual_height, dry = False):
         def _on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             # sender id -> sender_object.
-            bitrate = 6500 # TODO: tune ideally
+            bitrate = 6500 # TODO: stop hardcoding
             node_id = parameters[0]
             if not dry:
                 format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)

@@ -4,22 +4,23 @@ from gi.repository import Adw, Gtk, Gio
 gi.require_version("Adw", "1")
 
 @Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_prefs_window.ui')
-class MhPrefsWindow(Adw.PreferencesWindow):
-    __gtype_name__ = 'MhPrefsWindow'
+class MhPreferencesWindow(Adw.PreferencesWindow):
+    __gtype_name__ = 'MhPreferencesWindow'
 
     pref_enable = Gtk.Template.Child() # TODO: hide the two-tab view when not enabled?
     prefs_group_transmission = Gtk.Template.Child()
     prefs_group_playback = Gtk.Template.Child()
+    prefs_group_playback_empty = Gtk.Template.Child()
     
-    # Text entry
+    # Text entries
     pref_force_encode_pipeline = Gtk.Template.Child()
     pref_force_decode_pipeline = Gtk.Template.Child()
 
-    # Number entry
+    # Number entries
     pref_sink_port = Gtk.Template.Child()
     pref_framerate = Gtk.Template.Child()
 
-    # Switch
+    # Switches
     pref_force_software_encode = Gtk.Template.Child()
     pref_force_software_decode = Gtk.Template.Child()
     pref_x264_zerolatency = Gtk.Template.Child()
@@ -27,7 +28,7 @@ class MhPrefsWindow(Adw.PreferencesWindow):
     pref_use_clappersink = Gtk.Template.Child()
     pref_capture_input = Gtk.Template.Child()
 
-    # Combos
+    # Combo rows
     pref_x264_preset = Gtk.Template.Child()
     pref_codec = Gtk.Template.Child()
     pref_container_format = Gtk.Template.Child()
@@ -75,7 +76,7 @@ class MhPrefsWindow(Adw.PreferencesWindow):
             self.gsettings.bind(key, widget, 'text', Gio.SettingsBindFlags.DEFAULT)
         for key, widget in self.pref_switches:
             self.gsettings.bind(key, widget, 'active', Gio.SettingsBindFlags.DEFAULT)
-        for key, widget in self.pref_spins: # TODO: broken!!
+        for key, widget in self.pref_spins:
             self.gsettings.bind(key, widget, 'value', Gio.SettingsBindFlags.DEFAULT)
 
         self.pref_enable.connect('notify::active', self.toggle_scary_prefs)
@@ -87,6 +88,8 @@ class MhPrefsWindow(Adw.PreferencesWindow):
 
         self.prefs_group_transmission.set_visible(danger_zone)
         self.prefs_group_playback.set_visible(danger_zone)
+        self.prefs_group_playback_empty.set_visible(not danger_zone)
+
         if not danger_zone:
             print('Resetting advanced settings to default')
             for key, widget in self.pref_entries + self.pref_switches + self.pref_spins + self.pref_combos:

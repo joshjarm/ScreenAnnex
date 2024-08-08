@@ -46,10 +46,10 @@ class GstMirrorWidget(Gtk.Box):
             # Link the pipeline to the sink that will display the video.
             self._bin.link(gtksink)
 
-            if self.gsettings.get_boolean('use-clappersink'):
+            try:
                 widget = gtksink.props.widget
                 gtksink.props.widget.show()
-            else:
+            except:
                 paintable = gtksink.props.paintable
                 widget = Gtk.Picture.new_for_paintable(paintable)
                 widget.set_size_request(300, 250)
