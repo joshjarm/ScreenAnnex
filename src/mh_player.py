@@ -1,7 +1,6 @@
 '''
 GStreamer video player widget
 '''
-# TODO: improve visual cue on hover?
 # TODO: decouple widget (GstPipelineViewer(pipeline)) from pipeline and negotiation logic!
 
 from gi.repository import Gst, Gtk, Adw, Gio
@@ -110,9 +109,8 @@ class GstMirrorWidget(Gtk.Box):
             if self.fullscreen_button:
                 self.fullscreen_button.set_visible(False)
 
-    # TODO: parse and send over input events
     def handle_input_event(self, gesture, a, b, c = None, d = None):
-        print("GstMirrorWidget: input event: %s %s %s %s %s" % (gesture, a, b, c, d))
+        print("GstMirrorWidget: input event: %s %s %s %s %s." % (gesture, a, b, c, d))
         return True
 
     # Kills the open pipeline when the player widget is destroyed.

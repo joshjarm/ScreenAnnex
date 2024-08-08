@@ -147,11 +147,12 @@ class MirrorService:
         return (session, stream_path)
 
     # Terminates all open streams
-    # TODO: something like this:
-    # for addr in self.sessions.keys():
-    #     self.stop_stream(addr.split(':')[0], int(addr.split(':')[1]))
     def stop_all_streams(self):
-        return
+        for addr in list(self.sessions.keys()):
+            try:
+                self.stop_stream(addr.split(':')[0], int(addr.split(':')[1]))
+            except:
+                pass
 
     # TODO move
     def create_sink_pipeline(self, node_id, format_element, host, port):

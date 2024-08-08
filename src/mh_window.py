@@ -100,20 +100,16 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     def switch_role_cb(self, button):
         if self.main_view.get_visible_child_name() == "client_view":
-            # TODO - calling asynchronously would be nicer in theory, as would be backend loading
-            # TODO: request ui dark theme (fixes up bars etc)
-            # TODO: remove devices from connected list
-            # TODO: terminate connections gracefully
-            self.setup_video_player()
+            if not self.video_player.get_first_child():
+                self.setup_video_player()
             self.net_service.mdns_start_announce()
             self.net_service.mdns_stop_discover()
             self.dbus_service.stop_all_streams()
-            self.server_ip_list.set_markup("Available at <b>{}</b>, port <b>{}</b>".format(self.net_service.get_iface_ip(), self.sink_port))
 
             self.set_dark_mode(True)
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
-
+            self.server_ip_list.set_markup("Available at <b>{}</b>, port <b>{}</b>".format(self.net_service.get_iface_ip(), self.sink_port))
         else:
             self.net_service.mdns_stop_announce()
             self.net_service.mdns_start_discover()
