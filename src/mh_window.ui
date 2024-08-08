@@ -160,7 +160,7 @@
                         <child>
                           <object class="GtkLabel" id="server_ip_list">
                             <property name="use-markup">true</property>
-                            <property name="label">Reachable as &lt;b&gt;[TODO]&lt;/b&gt;</property>
+                            <property name="label">Reachable as &lt;b&gt;[null]&lt;/b&gt;</property>
                             <style>
                               <class name="white-text"/>
                             </style>

@@ -122,7 +122,6 @@ class MirrorService:
 
     # Starts a screen casting session on Mutter
     def start_session(self, host, port, session_path):
-        # TODO: terminate existing before starting new!
         if self.get_session(host, port):
             self.stop_stream(host, port)
 
@@ -156,7 +155,6 @@ class MirrorService:
 
     # TODO move
     def create_sink_pipeline(self, node_id, format_element, host, port):
-        # TODO: make this make sense
         bitrate = self.gsettings.get_int('bitrate')
         x264_preset = self.gsettings.get_string('x264-preset')
         x264_tune = 'tune=zerolatency' if self.gsettings.get_boolean('x264-zerolatency') else ''

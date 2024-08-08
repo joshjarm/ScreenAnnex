@@ -127,7 +127,6 @@ class MirrorhallApplication(Adw.Application):
             virtual_height = 720
             target_id = '%s:%d'%(host,port)
 
-            # TODO: add "sticky" device to shown list!
             device = MhNetworkDeviceData(target_id, host, port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
             self.dbus_service.start_stream(device, virtual_width, virtual_height)
             self.net_service.device_list[target_id] = device

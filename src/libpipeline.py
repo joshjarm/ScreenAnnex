@@ -72,7 +72,6 @@ class PipelineService:
                 'application/x-rtp, clock-rate=90000, media=video, format=I420, encoding-name=H264, payload=96, stream-format=byte-stream ! queue ! rtph264depay'
             ),
             # TOOD: ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)],
-            # TODO: use fallback pipeline to indicate if the receiver is broken?
         ]
         for source, options, caps in known_sources:
             if Gst.ElementFactory.find(source):
@@ -89,7 +88,7 @@ class PipelineService:
 
         if self.gsettings.get_boolean('force-encode-software'):
             print("Forcing software decoder (openh264dec)")
-            return 'openh264dec ! videoconvert' # TODO: this or libav? move into below?
+            return 'openh264dec ! videoconvert' # TODO: drop openh264 support, move to avdec_h264
 
         for decoder in self.known_decoders:
             if Gst.ElementFactory.find(decoder['name']):

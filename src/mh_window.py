@@ -74,7 +74,6 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.unfullscreen()
             self.header_bar.set_visible(True)
         else:
-            # TODO: bug with fullscreen on broken sinks
             self.server_label.set_visible(False)
             self.server_ip_list.set_visible(False)
             self.btn_fullscreen.set_visible(False)
@@ -91,7 +90,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     def set_dark_mode(self, dark_mode):
             style_manager = Adw.StyleManager.get_default()
             if dark_mode:
-                # TODO: respect background when dark mode is on
+                # TODO: enforcing dark mode does not respect .psychedelic-bg?
                 # style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
                 self.outer_box.add_css_class("psychedelic-bg")
             else:
@@ -132,8 +131,6 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
         for device in devices:
             item = MhDeviceItem(device)
-            # TODO: item.set_spinning(True) if connecting
-            # TODO: extra buttons for 2x and encryption when connected
             item.set_active(self.dbus_service.is_streaming(device))
             item.connect("clicked", self.toggle_stream)
             self.listbox_devices.append(item)

@@ -1,5 +1,4 @@
 .outer-box {
-	/* animate between backgrounds when we add another class */
 	/* TODO fix smooth bg transition */
 	transition: all 1s ease-in-out;
 }
@@ -46,9 +45,8 @@
 	}
 }
 
-/* TODO: theming??? */
 .device-item {
-	border-radius: 15px;
+	padding: 10px;
 }
 .device-item:not(:checked) {
 	background-color: transparent;
@@ -63,4 +61,7 @@
 	background-color: black;
 	outline: 5px solid @blue_5;
 	outline-offset: -5px;
+}
+.device-item:checked {
+	border: 3px solid @accent_color;
 }

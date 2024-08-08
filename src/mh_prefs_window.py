@@ -7,7 +7,7 @@ gi.require_version("Adw", "1")
 class MhPreferencesWindow(Adw.PreferencesWindow):
     __gtype_name__ = 'MhPreferencesWindow'
 
-    pref_enable = Gtk.Template.Child() # TODO: hide the two-tab view when not enabled?
+    pref_enable = Gtk.Template.Child()
     prefs_group_transmission = Gtk.Template.Child()
     prefs_group_playback = Gtk.Template.Child()
     prefs_group_playback_empty = Gtk.Template.Child()
