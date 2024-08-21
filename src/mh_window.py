@@ -22,7 +22,6 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     label = Gtk.Template.Child()
     spinner = Gtk.Template.Child()
     switch_role = Gtk.Template.Child()
-    btn_fullscreen = Gtk.Template.Child()
     server_label = Gtk.Template.Child()
     server_ip_list = Gtk.Template.Child()
     client_view = Gtk.Template.Child()
@@ -43,7 +42,6 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.sink_port = sink_port
 
         self.switch_role.connect("clicked", self.switch_role_cb)
-        self.btn_fullscreen.connect("clicked", self.toggle_fullscreen)
 
         gesture = Gtk.GestureClick()
         gesture.connect("released", self.toggle_fullscreen)
@@ -59,7 +57,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     # Binds the GStreamer player widget to the pipeline
     def setup_video_player(self):
-        player = GstMirrorWidget(self.sink_port, self, self.btn_fullscreen)
+        player = GstMirrorWidget(self.sink_port, self)
         while self.video_player.get_first_child():
             self.video_player.remove(self.video_player.get_first_child())
         self.video_player.append(player)
@@ -69,14 +67,12 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         if self.is_fullscreen():
             self.server_label.set_visible(True)
             self.server_ip_list.set_visible(True)
-            # self.btn_fullscreen.set_visible(True) - We do not show it anymore
             self.main_view.add_css_class("padded-view")
             self.unfullscreen()
             self.header_bar.set_visible(True)
         else:
             self.server_label.set_visible(False)
             self.server_ip_list.set_visible(False)
-            self.btn_fullscreen.set_visible(False)
             self.main_view.remove_css_class("padded-view")
             self.fullscreen()
             self.header_bar.set_visible(False)
@@ -90,8 +86,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     def set_dark_mode(self, dark_mode):
             style_manager = Adw.StyleManager.get_default()
             if dark_mode:
-                # TODO: enforcing dark mode does not respect .psychedelic-bg?
-                # style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+                style_manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
                 self.outer_box.add_css_class("psychedelic-bg")
             else:
                 style_manager.set_color_scheme(Adw.ColorScheme.DEFAULT)

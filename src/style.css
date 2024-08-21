@@ -52,9 +52,14 @@
 	background-color: transparent;
 }
 
+.mirror-widget {
+	outline: 1px solid black;
+	border-radius: 12px;
+}
+
 .mirror-widget:hover {
     background-color: black;
-    outline: 5px solid black;
+    outline: 5px solid #333;
     outline-offset: -5px;
 }
 .mirror-widget:active {

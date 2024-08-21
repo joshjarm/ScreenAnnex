@@ -9,14 +9,13 @@ gi.require_version('Gst', '1.0')
 from .libpipeline import PipelineService
 
 class GstMirrorWidget(Gtk.Box):
-    def __init__(self, port_sink, parent_window, fullscreen_button=None, capture_input=False):
+    def __init__(self, port_sink, parent_window, capture_input=False):
         super(GstMirrorWidget, self).__init__()
         self.connect('realize', self._on_realize)
         self.connect('destroy', self._on_destroy)
         self.port_sink = port_sink
         self.parent_window = parent_window
         self.capture_input = capture_input
-        self.fullscreen_button = fullscreen_button
         self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
         self.set_tooltip_text("Click to toggle fullscreen")
 
@@ -81,9 +80,6 @@ class GstMirrorWidget(Gtk.Box):
             widget.show()
             # Start the video
             pipeline.set_state(Gst.State.PLAYING)
-
-            if self.fullscreen_button:
-                self.fullscreen_button.set_visible(True)
         
         except Exception as e:
             def _on_response(dialog, response_id):
@@ -105,9 +101,6 @@ class GstMirrorWidget(Gtk.Box):
             dialog.add_response("reset", "_Reset Settings")
             dialog.connect("response", _on_response)
             dialog.show()
-
-            if self.fullscreen_button:
-                self.fullscreen_button.set_visible(False)
 
     def handle_input_event(self, gesture, a, b, c = None, d = None):
         print("GstMirrorWidget: input event: %s %s %s %s %s." % (gesture, a, b, c, d))

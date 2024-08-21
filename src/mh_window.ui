@@ -175,19 +175,6 @@
                             </style>
                           </object>
                         </child>
-                        <child>
-                          <object class="GtkButton" id="btn_fullscreen">
-                            <property name="label">Go Fullscreen</property>
-                            <property name="hexpand">false</property>
-                            <property name="halign">center</property>
-                            <property name="vexpand">false</property>
-
-                            <style>
-                              <class name="pill"/>
-                              <class name="white-text"/>
-                            </style>
-                          </object>
-                        </child>
                       </object>
                     </property>
                   </object>
