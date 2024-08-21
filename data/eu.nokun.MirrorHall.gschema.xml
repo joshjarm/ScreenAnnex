@@ -19,10 +19,9 @@
 
 		<key name="codec" type="s">
 			<choices>
-				<choice value='h264'/>
-				<choice value='vp8'/>
+				<choice value='mirrorhall-h264-udp'/>
 			</choices>
-			<default>'h264'</default>
+			<default>'mirrorhall-h264-udp'</default>
 		</key>
 
 

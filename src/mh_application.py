@@ -98,7 +98,7 @@ class MirrorhallApplication(Adw.Application):
 
 
 
-        def handle_click(button):
+        def handle_manual_connect(button):
             host_entry.remove_css_class("error")
             port_entry.remove_css_class("error")
 
@@ -128,7 +128,7 @@ class MirrorhallApplication(Adw.Application):
             target_id = '%s:%d'%(host,port)
 
             device = MhNetworkDeviceData(target_id, host, port, host, ['added manually'], 'network-wireless-hotspot-symbolic', '??')
-            self.dbus_service.start_stream(device, virtual_width, virtual_height)
+            self.dbus_service.start_stream(device, virtual_width, virtual_height, False, self.props.active_window)
             self.net_service.device_list[target_id] = device
             self.props.active_window._glib_update_device_list()
 
@@ -138,7 +138,7 @@ class MirrorhallApplication(Adw.Application):
         connect_button = Gtk.Button.new_with_label("Connect")
         connect_button.add_css_class("suggested-action")
         cancel_button = Gtk.Button.new_with_label("Cancel")
-        connect_button.connect("clicked", handle_click)
+        connect_button.connect("clicked", handle_manual_connect)
         cancel_button.connect("clicked", lambda button: dialog.close())
         header_bar.pack_start(cancel_button)
         header_bar.pack_end(connect_button)

@@ -20,7 +20,7 @@ class MirrorNetworkService:
             ipaddr = self.get_iface_ip(), # TODO: is this needed? (quite buggy)
             resolutions = self.resolutions,
             icon = "computer",
-            supported_codecs = ["h264", "vp8", "vp9"],
+            supported_codecs = ["mirrorhall-h264-udp"],
         )
 
         self.zeroconf = Zeroconf()

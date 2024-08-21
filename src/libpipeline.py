@@ -50,12 +50,12 @@ class PipelineService:
 
     # Builds a GStreamer sink pipeline object on a given port
     def create_sink_pipeline(self, port):
+        pipeline_desc = self.create_sink_pipeline_description(port)
+
         if self.gsettings.get_string('force-decode-pipeline') != '':
             print("Forcing decode pipeline:\t%s" % self.gsettings.get_string('force-decode-pipeline'))
             print("instead of generated pipeline:\t%s" % pipeline_desc)
             pipeline_desc = self.gsettings.get_string('force-decode-pipeline')
-        else:
-            pipeline_desc = self.create_sink_pipeline_description(port)
 
 
         print("Using pipeline: " + pipeline_desc)
@@ -64,14 +64,20 @@ class PipelineService:
     # Picks the best available source for the incoming stream
     def find_source(self, port):
         # GStreamer sources supporting this stream, sorted by preference
-        # [ source, options, caps ]
+        # [ source, options, caps/decoder ]
         known_sources = [
+            # mirrorhall-h264-udp
             (
                 'udpsrc',
                 'port=%d' % port, 
                 'application/x-rtp, clock-rate=90000, media=video, format=I420, encoding-name=H264, payload=96, stream-format=byte-stream ! queue ! rtph264depay'
             ),
-            # TOOD: ['rtspsrc', 'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin '%(port)],
+            # TODO: RTSP support (requires server port knowledge)
+            # (
+            #     'rtspsrc', 
+            #     'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto'%(port),
+            #     'parsebin ! queue ! decodebin '
+            # ),
         ]
         for source, options, caps in known_sources:
             if Gst.ElementFactory.find(source):
@@ -113,4 +119,57 @@ class PipelineService:
         raise Exception("No suitable video sink found. Please install one of the following:\n%s" % sinks)
 
 
+    def create_sender_pipeline_description(self, node_id, format_element, host, port, encoder, options):
+        # sink for mirrorhall-h264-udp streams
+        stream_sink = 'udpsink host=%s port=%d'%(host, port)
+            
+        return 'pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! video/x-h264, stream-format=byte-stream ! queue ! rtph264pay ! %s'%(
+                node_id, format_element, encoder, options, stream_sink)
 
+
+    # Creates a GStreamer sender pipeline for the given PipeWire object, host, and port
+    def create_sender_pipeline(self, node_id, format_element, host, port):
+        bitrate = self.gsettings.get_int('bitrate')
+        x264_preset = self.gsettings.get_string('x264-preset')
+        x264_tune = 'tune=zerolatency' if self.gsettings.get_boolean('x264-zerolatency') else ''
+
+        # should be sorted by preference
+        encoders = [
+            ["x264enc", "%s bitrate=%d speed-preset=%s"%(x264_tune, bitrate,x264_preset)],
+            ["vaapih264enc", "bitrate=%d"%bitrate],
+            ["vah264enc", "bitrate=%d"%bitrate],
+            ["avenc_h264_omx","bitrate=%d"%bitrate],
+            ["avenc_h264_v4l2m2m",""],
+            ["v4l2h264enc",""],
+            ["avenc_h264_vaapi",""],            
+            ["avdec_h264","bitrate=%d"%bitrate],
+            ["openh264enc",""]
+        ]
+
+
+        if self.gsettings.get_string("force-encode-pipeline") != "":
+            print("Forcing pipeline: %s"%self.gsettings.get_string("force-encode-pipeline"))
+            return Gst.parse_launch(self.gsettings.get_string("force-encode-pipeline"))
+
+        if self.gsettings.get_boolean("force-encode-software"):
+            print("Forcing software encoder")
+            encoders = [
+                # avenc_h264?
+                ["openh264enc",""]
+            ]
+
+        for (encoder, options) in encoders:
+            try:
+                if Gst.ElementFactory.find(encoder) is None:
+                    raise Exception("Encoder not found")
+
+                pipeline_desc = self.create_sender_pipeline_description(node_id, format_element, host, port, encoder, options)
+                l = Gst.parse_launch(pipeline_desc)
+                if l:
+                    print("Best encoder: %s %s"%(encoder, options))
+                    #print("Using pipeline: %s"%pipeline_desc)
+                    return l
+            except Exception:
+                continue
+
+        raise Exception("No suitable encoder found")

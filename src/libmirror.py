@@ -4,21 +4,25 @@ Interfaces with Mutter via D-Bus to create and capture virtual displays
 
 import gi
 gi.require_version('Gst', '1.0')
-from gi.repository import Gst, GLib, Gio
+gi.require_version('Adw', '1')
+from gi.repository import Gst, GLib, Gio, Adw
 
+from .libpipeline import PipelineService
 
 class MirrorService:
+    gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
+    pipeline_service = PipelineService()
+
     # Several outgoing streams can exist at the same time. 
     # We identify each as { 'host:port' : { pipeline, session } }
     sessions = {}
-    gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
-
+    
     def __init__(self) -> None:
         Gst.init(None)
         GLib.threads_init()
 
     # Starts streaming on a pipeline
-    def start_pipeline(self, host, port, node_id, format_element, bitrate):
+    def start_pipeline(self, host, port, node_id, format_element, bitrate, parent_window=None):
         def on_message(bus, message):
             type = message.type
             if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
@@ -26,7 +30,7 @@ class MirrorService:
                 print("libmirror: stream on %s:%s has been terminated."%(host, port))
                 self.stop_stream(host, port)
 
-        pipeline = self.create_sink_pipeline(node_id, format_element, host, port)
+        pipeline = self.pipeline_service.create_sender_pipeline(node_id, format_element, host, port)
         pipeline.get_bus().connect('message', on_message)
         pipeline.set_state(Gst.State.PLAYING)
 
@@ -36,14 +40,36 @@ class MirrorService:
         self.sessions["%s:%d"%(host, port)]['pipeline'] = pipeline
 
     # Starts a stream on the given device
-    def start_stream(self, device, virtual_width, virtual_height, dry = False):
+    def start_stream(self, device, virtual_width, virtual_height, dry = False, parent_window=None):
         def _on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             # sender id -> sender_object.
             bitrate = 6500 # TODO: stop hardcoding
             node_id = parameters[0]
             if not dry:
-                format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)
-                self.start_pipeline(host, port, node_id, format_element, bitrate)
+                try:
+                    format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)
+                    self.start_pipeline(host, port, node_id, format_element, bitrate)
+                except Exception as e:
+                    def _on_response(dialog, response_id):
+                        if response_id == 'close':
+                            dialog.destroy()
+                        elif response_id == 'reset':
+                            for key in self.gsettings.list_keys():
+                                print("Resetting key %s" % key)
+                                self.gsettings.reset(key)
+                            dialog.destroy()
+
+                    dialog = Adw.MessageDialog.new(
+                        parent_window,
+                        "⚠️ Could not start stream", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
+                    )
+                    print("Error: %s" % e)
+                    dialog.set_body_use_markup(True)
+                    dialog.add_response("close", "Close")
+                    dialog.add_response("reset", "_Reset Settings")
+                    dialog.connect("response", _on_response)
+                    dialog.show()
+                    return
             else:
                 print("PipeWire stream added with node ID %s" % node_id)
 
@@ -153,51 +179,6 @@ class MirrorService:
             except:
                 pass
 
-    # TODO move
-    def create_sink_pipeline(self, node_id, format_element, host, port):
-        bitrate = self.gsettings.get_int('bitrate')
-        x264_preset = self.gsettings.get_string('x264-preset')
-        x264_tune = 'tune=zerolatency' if self.gsettings.get_boolean('x264-zerolatency') else ''
-        # should be sorted by preference
-        encoders = [
-            ["x264enc", "%s bitrate=%d speed-preset=%s"%(x264_tune, bitrate,x264_preset)],
-            ["vaapih264enc", "bitrate=%d"%bitrate],
-            ["vah264enc", "bitrate=%d"%bitrate],
-            ["avenc_h264_omx","bitrate=%d"%bitrate],
-            ["avenc_h264_v4l2m2m",""],
-            ["v4l2h264enc",""],
-            ["avenc_h264_vaapi",""],            
-            ["avdec_h264","bitrate=%d"%bitrate],
-            ["openh264enc",""]
-        ]
-
-        if self.gsettings.get_string("force-encode-pipeline") != "":
-            print("Forcing pipeline: %s"%self.gsettings.get_string("force-encode-pipeline"))
-            return Gst.parse_launch(self.gsettings.get_string("force-encode-pipeline"))
-
-        if self.gsettings.get_boolean("force-encode-software"):
-            print("Forcing software encoder")
-            encoders = [
-                # libav?
-                ["openh264enc",""]
-            ]
-
-        for (encoder, options) in encoders:
-            try:
-                if Gst.ElementFactory.find(encoder) is None:
-                    raise Exception("Encoder not found")
-
-                pipeline_desc = 'pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! video/x-h264, stream-format=byte-stream ! queue ! rtph264pay ! udpsink host=%s port=%d'%(
-                node_id, format_element, encoder, options, host, port)
-                l = Gst.parse_launch(pipeline_desc)
-                if l:
-                    print("Best encoder: %s %s"%(encoder, options))
-                    #print("Using pipeline: %s"%pipeline_desc)
-                    return l
-            except Exception:
-                continue
-
-        raise Exception("No suitable encoder found")
 
     # Adds a new session to the list
     # TODO: replacement logic?

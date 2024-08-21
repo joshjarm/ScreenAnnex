@@ -156,6 +156,6 @@ class MirrorhallWindow(Adw.ApplicationWindow):
                 print("Error parsing resolution, using 720p fallback")
                 res = [1280, 720]
             print("Connecting to host {} ({}:{})".format(device.hostname, device.ipaddr, device.port))
-            self.dbus_service.start_stream(device, res[0], res[1])
+            self.dbus_service.start_stream(device, res[0], res[1], False, self)
         else:
             self.dbus_service.stop_stream(device.ipaddr, device.port)
