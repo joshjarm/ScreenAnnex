@@ -198,6 +198,5 @@ class MirrorService:
 
     # Checks the state of an open stream
     def is_streaming(self, device):
-        return self.get_session(device.ipaddr, device.port)[1] is not None #\
-           #and self.get_session(device.ipaddr, device.port)[1].get_state(0)[1] == Gst.State.PLAYING
+        return self.get_session(device.ipaddr, device.port)[1] is not None
 

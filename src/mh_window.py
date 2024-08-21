@@ -48,7 +48,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.video_player.add_controller(gesture)
 
         self.set_device_list([])
-        GLib.timeout_add_seconds(1, self._glib_update_device_list)
+        GLib.timeout_add_seconds(3, self._glib_update_device_list)
 
     # GLib task to refresh device list periodically
     def _glib_update_device_list(self):
@@ -126,6 +126,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
         for device in devices:
             item = MhDeviceItem(device)
+            # TODO: bug when manual device is enabled by toggling other devices
             item.set_active(self.dbus_service.is_streaming(device))
             item.connect("clicked", self.toggle_stream)
             self.listbox_devices.append(item)

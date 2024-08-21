@@ -58,7 +58,7 @@ class MirrorNetworkService:
     def set_resolutions(self, resolutions) -> None:
         self.data.resolutions = resolutions
         print("Supported resolutions updated to ", resolutions)
-        # TODO: update service props if it's announcing right now?
+        # TODO: update service props dynamically if we're announcing it
 
     # Handler for added and removed mDNS services
     def _on_service_state_change(self, zeroconf, service_type, name, state_change):

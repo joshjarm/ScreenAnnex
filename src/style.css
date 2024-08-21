@@ -45,13 +45,6 @@
 	}
 }
 
-.device-item {
-	padding: 10px;
-}
-.device-item:not(:checked) {
-	background-color: transparent;
-}
-
 .mirror-widget {
 	outline: 1px solid black;
 	border-radius: 12px;
@@ -67,6 +60,17 @@
 	outline: 5px solid @blue_5;
 	outline-offset: -5px;
 }
+
+
+.device-item {
+	padding: 10px;
+}
+.device-item:not(:checked) {
+	background-color: transparent;
+}
 .device-item:checked {
-	border: 3px solid @accent_color;
+	border: 1px solid @accent_color;
+	border-radius: 12px;
+	background-color: #eaeaff; /* TODO: do not hardcode, find good compromise */
+	color: @accent_color;
 }

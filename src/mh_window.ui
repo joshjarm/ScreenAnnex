@@ -96,12 +96,6 @@
 
                                 <child>
                                   <object class="MhDeviceItem" id="mh_device_item">
-                                    <!--property name="device_name">PineTab2</property>
-                                    <property name="device_ip">10.11.12.13</property>
-                                    <property name="device_resolution">720p</property>
-                                    <property name="device_icon">video-display</property>
-                                    <property name="device_active">true</property>
-                                    <property name="device_loading">false</property-->
                                   </object>
                                 </child>
                               </object>
