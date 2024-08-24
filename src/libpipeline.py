@@ -14,11 +14,6 @@ class PipelineService:
             'args': '',
             'h264parse': False,
         },
-        {   # NVidia devices
-            'name': 'omxh264dec',
-            'args': '',
-            'h264parse': False,
-        },
         {   # Intel / AMD using VAAPI - new plugin
             'name': 'vaapih264dec',
             'args': '',
@@ -34,6 +29,16 @@ class PipelineService:
             'args': '',
             'h264parse': True,
         },
+        {   # NVidia devices
+            'name': 'omxh264dec',
+            'args': '',
+            'h264parse': False,
+        },
+        {   # Other weird NVidia devices
+            'name': 'nvv4l2decoder',
+            'args': '',
+            'h264parse': False,
+        }
     ]
     gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
     
@@ -81,7 +86,6 @@ class PipelineService:
         ]
         for source, options, caps in known_sources:
             if Gst.ElementFactory.find(source):
-                print("Using source: %s %s with caps %s" % (source, options, caps))
                 return (source, options, caps)
         
         raise Exception('No compatible source has been found. Is GStreamer fully installed?')
@@ -93,8 +97,8 @@ class PipelineService:
             return self.gsettings.get_string('force-decode-pipeline')
 
         if self.gsettings.get_boolean('force-encode-software'):
-            print("Forcing software decoder (openh264dec)")
-            return 'openh264dec ! videoconvert' # TODO: drop openh264 support, move to avdec_h264
+            print("Forcing software decoder (avdec_h264)")
+            return 'avdec_h264 ! videoconvert' # TODO: drop openh264 support, move to avdec_h264
 
         for decoder in self.known_decoders:
             if Gst.ElementFactory.find(decoder['name']):
