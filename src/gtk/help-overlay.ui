@@ -21,6 +21,18 @@
                 <property name="action-name">app.quit</property>
               </object>
             </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes" context="shortcut window">Connect Manually</property>
+                <property name="action-name">app.connect-manually</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes" context="shortcut window">Switch Role</property>
+                <property name="action-name">app.switch-role</property>
+              </object>
+            </child>
           </object>
         </child>
       </object>

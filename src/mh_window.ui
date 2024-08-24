@@ -4,8 +4,8 @@
   <requires lib="Adw" version="1.0"/>
   <template class="MirrorhallWindow" parent="AdwApplicationWindow">
     <property name="title">Mirror Hall</property>
-    <property name="default-width">500</property>
-    <property name="default-height">500</property>
+    <property name="default-width">600</property>
+    <property name="default-height">450</property>
     <child>
       <object class="GtkBox" id="outer_box">
         <style>
@@ -134,38 +134,27 @@
                         <property name="halign">fill</property>
                         <property name="vexpand">true</property>
                         <property name="hexpand">true</property>
-                        <property name="spacing">30</property>
+                        <property name="spacing">10</property>
                         <property name="orientation">vertical</property>
                         <style>
                           <class name="server-view"/>
                         </style>
 
                         <child>
-                          <object class="GtkLabel" id="server_label">
-                            <property name="label">You are now a mirror</property>
-                            <property name="hexpand">false</property>
-                            <property name="vexpand">false</property>
+                          <object class="GtkBox" id="video_player">
+                            <property name="hexpand">true</property>
+                            <property name="vexpand">true</property>
                             <style>
-                              <class name="title-1"/>
-                              <class name="white-text"/>
+                              <class name="video-player" />
                             </style>
                           </object>
                         </child>
                         <child>
                           <object class="GtkLabel" id="server_ip_list">
                             <property name="use-markup">true</property>
-                            <property name="label">Reachable as &lt;b&gt;[null]&lt;/b&gt;</property>
+                            <property name="label">Available as &lt;b&gt;[null]&lt;/b&gt;</property>
                             <style>
-                              <class name="white-text"/>
-                            </style>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkBox" id="video_player">
-                            <property name="hexpand">true</property>
-                            <property name="vexpand">true</property>
-                            <style>
-                              <class name="video-player" />
+                              <class name="server-ip-list"/>
                             </style>
                           </object>
                         </child>

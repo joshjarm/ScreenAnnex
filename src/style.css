@@ -3,13 +3,13 @@
 	transition: all 1s ease-in-out;
 }
 .padded-view {
-	padding: 30px;
+	padding: 20px;
 }
 
 .psychedelic-bg {
-	background: linear-gradient(10deg, #353535, #000000);
-	background-size: 200% 200%;
-	animation: gradient 10s linear infinite;
+	background: linear-gradient(20deg, #353535, #000000);
+	background-size: 300% 300%;
+	animation: gradient 20s linear infinite;
 }
 .psychedelic-bg headerbar {
   border: none;
@@ -29,8 +29,8 @@
 	animation: gradient 15s ease infinite;
 }
 
-.white-text {
-  color: white;
+.server-ip-list {
+  color: #777;
 }
 
 @keyframes gradient {

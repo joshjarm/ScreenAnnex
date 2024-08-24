@@ -22,7 +22,6 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     label = Gtk.Template.Child()
     spinner = Gtk.Template.Child()
     switch_role = Gtk.Template.Child()
-    server_label = Gtk.Template.Child()
     server_ip_list = Gtk.Template.Child()
     client_view = Gtk.Template.Child()
     server_view = Gtk.Template.Child()
@@ -32,7 +31,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     listbox_devices = Gtk.Template.Child()
     mh_device_item = Gtk.Template.Child()
     toast_overlay = Gtk.Template.Child()
-    toast = Adw.Toast(title="Tap anywhere to toggle fullscreen mode")
+    toast = Adw.Toast(title="Tap the player to toggle fullscreen mode")
 
     def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, **kwargs):
         super().__init__(**kwargs)
@@ -65,13 +64,11 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     # Toggles fullscreen mode
     def toggle_fullscreen(self, button, a = None, b = None, c = None):
         if self.is_fullscreen():
-            self.server_label.set_visible(True)
             self.server_ip_list.set_visible(True)
             self.main_view.add_css_class("padded-view")
             self.unfullscreen()
             self.header_bar.set_visible(True)
         else:
-            self.server_label.set_visible(False)
             self.server_ip_list.set_visible(False)
             self.main_view.remove_css_class("padded-view")
             self.fullscreen()
@@ -103,7 +100,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.set_dark_mode(True)
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
-            self.server_ip_list.set_markup("Available at <b>{}</b>, port <b>{}</b>".format(self.net_service.get_iface_ip(), self.sink_port))
+            self.server_ip_list.set_markup("🔴 live on <b>{}</b>, port <b>{}</b>".format(self.net_service.get_iface_ip(), self.sink_port))
         else:
             self.net_service.mdns_stop_announce()
             self.net_service.mdns_start_discover()

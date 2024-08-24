@@ -54,9 +54,9 @@
             "name": "inetutils",
             "buildsystem": "simple",
             "build-commands": [
-                "./configure --prefix=/usr --libexec=/usr/bin --localstatedir=/var --sysconfdir=/etc --without-{wrap,pam} --disable-{dnsdomainname,ftp,ftpd,ifconfig,inetd,logger,ping,ping6} --disable-{rcp,rexec,rexecd,rlogin,rlogind,rsh,rshd,syslogd} --disable-{talk,talkd,telnet,telnetd,tftp,tftpd,traceroute,uucpd,whois} --enable-hostname",
+                "./configure --prefix=/app --libexec=/app/bin --localstatedir=/var --sysconfdir=/etc --without-{wrap,pam} --disable-{dnsdomainname,ftp,ftpd,ifconfig,inetd,logger,ping,ping6} --disable-{rcp,rexec,rexecd,rlogin,rlogind,rsh,rshd,syslogd} --disable-{talk,talkd,telnet,telnetd,tftp,tftpd,traceroute,uucpd,whois} --enable-hostname",
                 "make -j ${FLATPAK_BUILDER_N_JOBS}",
-                "install -Dm755 ./src/hostname /app/bin"
+                "install -Dm755 ./src/hostname /app/bin/hostname"
             ],
             "sources": [
                 {

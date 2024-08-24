@@ -28,13 +28,15 @@ class MirrorhallApplication(Adw.Application):
         self.create_action('quit', lambda *_: self.quit(), ['<primary>q'])
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
-        self.create_action('connect-manually', self.on_connect_manually_action)
+        self.create_action('connect-manually', self.on_connect_manually_action, ['<primary>c'])
         self.create_action('set-max-res', self.on_set_max_res_action)
+        self.create_action('switch-role', lambda *_: self.props.active_window.switch_role_cb(None), ['<primary>x'])
         if self.gnome_settings_available():
-            self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action)
+            self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action, ['<primary>d'])
 
     def do_activate(self):
         win = self.props.active_window
+        
         if not win:
             win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, sink_port=self.sink_port, application=self)
         win.present()
