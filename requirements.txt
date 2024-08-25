@@ -5,3 +5,4 @@ poetry-core
 async-timeout
 ifaddr
 zeroconf
+netifaces

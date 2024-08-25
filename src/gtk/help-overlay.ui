@@ -29,6 +29,12 @@
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes" context="shortcut window">Enable RTSP Server</property>
+                <property name="action-name">app.connect-rtsp</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
                 <property name="title" translatable="yes" context="shortcut window">Switch Role</property>
                 <property name="action-name">app.switch-role</property>
               </object>

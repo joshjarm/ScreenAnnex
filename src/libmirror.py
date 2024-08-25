@@ -40,7 +40,7 @@ class MirrorService:
         self.sessions["%s:%d"%(host, port)]['pipeline'] = pipeline
 
     # Starts a stream on the given device
-    def start_stream(self, device, virtual_width, virtual_height, dry = False, parent_window=None):
+    def start_stream(self, device, virtual_width, virtual_height, dry = False, parent_window=None, rtsp=False):
         def _on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             # sender id -> sender_object.
             bitrate = 6500 # TODO: stop hardcoding
@@ -48,27 +48,12 @@ class MirrorService:
             if not dry:
                 try:
                     format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)
-                    self.start_pipeline(host, port, node_id, format_element, bitrate)
+                    if rtsp:
+                        self.pipeline_service.start_rtsp_server(node_id)
+                    else:
+                        self.start_pipeline(host, port, node_id, format_element, bitrate)
                 except Exception as e:
-                    def _on_response(dialog, response_id):
-                        if response_id == 'close':
-                            dialog.destroy()
-                        elif response_id == 'reset':
-                            for key in self.gsettings.list_keys():
-                                print("Resetting key %s" % key)
-                                self.gsettings.reset(key)
-                            dialog.destroy()
-
-                    dialog = Adw.MessageDialog.new(
-                        parent_window,
-                        "⚠️ Could not start stream", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
-                    )
-                    print("Error: %s" % e)
-                    dialog.set_body_use_markup(True)
-                    dialog.add_response("close", "Close")
-                    dialog.add_response("reset", "_Reset Settings")
-                    dialog.connect("response", _on_response)
-                    dialog.show()
+                    self.show_pipeline_error_dialog(e, parent_window)
                     return
             else:
                 print("PipeWire stream added with node ID %s" % node_id)
@@ -76,10 +61,13 @@ class MirrorService:
         if not device and dry:
             host = "dummy"
             port = 0
+        elif rtsp:
+            host = "rtsp"
+            port = 8554 # TODO: pass
         elif not device and not dry:
             raise Exception('No valid device has been provided')
         else:
-            host = device.ipaddr # TODO: add resolver for hostname instead?
+            host = device.ips[0] # TODO: handle multiple IPs
             port = device.port
         
         if self.get_session(host, port)[0]:
@@ -198,5 +186,27 @@ class MirrorService:
 
     # Checks the state of an open stream
     def is_streaming(self, device):
-        return self.get_session(device.ipaddr, device.port)[1] is not None
+        # TODO: handle multiple IPs
+        return self.get_session(device.ips[0], device.port)[1] is not None
 
+
+    def show_pipeline_error_dialog(self, e, parent_window):
+        def _on_response(dialog, response_id):
+            if response_id == 'close':
+                dialog.destroy()
+            elif response_id == 'reset':
+                for key in self.gsettings.list_keys():
+                    print("Resetting key %s" % key)
+                    self.gsettings.reset(key)
+                dialog.destroy()
+
+        dialog = Adw.MessageDialog.new(
+            parent_window,
+            "⚠️ Could not start stream", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
+        )
+        print("Error: %s" % e)
+        dialog.set_body_use_markup(True)
+        dialog.add_response("close", "Close")
+        dialog.add_response("reset", "_Reset Settings")
+        dialog.connect("response", _on_response)
+        dialog.show()

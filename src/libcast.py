@@ -3,7 +3,7 @@ Provides support layer for mDNS and device discoverability for on-network video 
 '''
 
 from zeroconf import ServiceBrowser, Zeroconf, ServiceInfo, ServiceStateChange
-import random, string, socket
+import random, string, socket, netifaces
 
 # Exposes the device on the network, via mDNS
 class MirrorNetworkService:
@@ -17,7 +17,7 @@ class MirrorNetworkService:
             name = self.get_hostname(),
             hostname = self.instance_name,
             port = sink_port,
-            ipaddr = self.get_iface_ip(), # TODO: is this needed? (quite buggy)
+            ips = [],
             resolutions = self.resolutions,
             icon = "computer",
             supported_codecs = ["mirrorhall-h264-udp"],
@@ -30,7 +30,7 @@ class MirrorNetworkService:
         info = ServiceInfo(
             "_mhcast._tcp.local.",
             self.instance_name + "._mhcast._tcp.local.",
-            addresses=[socket.inet_aton(self.data.ipaddr)],
+            addresses=self.get_iface_ips(),
             port=self.data.port,
             properties={
                 "mhcast_name": self.data.name,
@@ -71,17 +71,17 @@ class MirrorNetworkService:
                     if b"mhcast_hostname" in props.keys():
                         dname = props[b"mhcast_name"].decode("utf-8")
                         hostname = info.server
-                        ipaddr = info.parsed_addresses()[0]
+                        ips = info.parsed_addresses()
                         port = info.port
                         resolutions = props[b"mhcast_resolutions"].decode("utf-8").split(",")
                         is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
                         icon = "phone" if is_phone else "computer"
                         supported_codecs = props[b"mhcast_supported_codecs"].decode("utf-8").split(",")
-                        self.device_list[name] = MhNetworkDeviceData(dname, hostname, port, ipaddr, resolutions, icon, supported_codecs)
+                        self.device_list[name] = MhNetworkDeviceData(dname, hostname, port, ips, resolutions, icon, supported_codecs)
                         
                         
                         print("Resolved a new service: " + dname)
-                        print("  host: " + hostname + ":" + str(port) + " (" + str(ipaddr) + ")")
+                        print("  host: " + hostname + ":" + str(port) + " (" + str(ips) + ")")
                         print("  addresses: " + str(info.parsed_addresses()))
                         print("  properties: " + str(props))
         elif state_change is ServiceStateChange.Removed:
@@ -98,18 +98,28 @@ class MirrorNetworkService:
     def get_hostname(self) -> str:
         return socket.gethostname()
 
-    # Return the IP address this device (TODO: 127.0.0.1 bug + what if multiple interfaces?)
-    def get_iface_ip(self) -> list:
-        iface_ip = socket.gethostbyname(socket.gethostname())
-        return iface_ip
+    # Return the IP address this device
+    def get_iface_ips(self) -> list:
+        ips = []
+        for iface in netifaces.interfaces():
+            if iface == "lo":
+                continue
+            iface_data = netifaces.ifaddresses(iface)
+            if netifaces.AF_INET in iface_data:
+                for addr in iface_data[netifaces.AF_INET]:
+                    if addr['addr'] != "127.0.0.1":
+                        ips.append(addr['addr'])
+        if len(ips) > 0:
+            return ips
+        raise Exception("No network interface found. Are you connected to a network?")
 
 # Represents a Mirror Hall device on the network
 class MhNetworkDeviceData:
-    def __init__(self, name, hostname, port, ipaddr, resolutions, icon, supported_codecs) -> None:
+    def __init__(self, name, hostname, port, ips, resolutions, icon, supported_codecs) -> None:
         self.name = name
         self.hostname = hostname
         self.port = port
-        self.ipaddr = ipaddr
+        self.ips = ips
         self.resolutions = resolutions
         self.icon = icon
         self.supported_codecs = supported_codecs

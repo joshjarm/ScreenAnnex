@@ -175,6 +175,10 @@
         <attribute name="label" translatable="yes">_Connect Manually</attribute>
         <attribute name="action">app.connect-manually</attribute>
       </item>
+      <item>
+        <attribute name="label" translatable="yes">_Enable RTSP server</attribute>
+        <attribute name="action">app.connect-rtsp</attribute>
+      </item>
     </section>
     <section>
       <item>

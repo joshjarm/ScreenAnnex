@@ -29,6 +29,7 @@ class MirrorhallApplication(Adw.Application):
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
         self.create_action('connect-manually', self.on_connect_manually_action, ['<primary>c'])
+        self.create_action('connect-rtsp', self.on_connect_rtsp_action, ['<primary>r'])
         self.create_action('set-max-res', self.on_set_max_res_action)
         self.create_action('switch-role', lambda *_: self.props.active_window.switch_role_cb(None), ['<primary>x'])
         if self.gnome_settings_available():
@@ -62,17 +63,12 @@ class MirrorhallApplication(Adw.Application):
         print('app.set_max_res action activated')
 
     def on_connect_manually_action(self, widget, _):
-        print("Connecting manually")
-        # pop up a dialog to enter the IP address of the server as modal on top of the window
         dialog = Gtk.Dialog(title="Teleport", transient_for=self.props.active_window)
         dialog.set_modal(True)
         dialog.set_default_response(Gtk.ResponseType.OK)
         dialog.set_resizable(False)
-        # use header bar instead of title bar
         header_bar = Gtk.HeaderBar()
-        # hide the close button
         header_bar.set_show_title_buttons(False)
-        #header_bar.set_title("Connect to a Mirror")
 
 
         content_area = dialog.get_content_area()
@@ -116,7 +112,6 @@ class MirrorhallApplication(Adw.Application):
                 host = host_entry.get_text()
                 # TODO: why does this not fail e.g. if host = ""?
                 ip = socket.gethostbyname(host)
-                print("Trying to connect to %s (%s)"%(host, ip))
                 c.connect((ip, port))
                 c.close()
                 # TODO: check if it's a mirrorhall device, negotiate, etc.
@@ -135,6 +130,90 @@ class MirrorhallApplication(Adw.Application):
             self.props.active_window._glib_update_device_list()
 
             print('Streaming on port %d'%port)
+            dialog.close()
+
+        connect_button = Gtk.Button.new_with_label("Connect")
+        connect_button.add_css_class("suggested-action")
+        cancel_button = Gtk.Button.new_with_label("Cancel")
+        connect_button.connect("clicked", handle_manual_connect)
+        cancel_button.connect("clicked", lambda button: dialog.close())
+        header_bar.pack_start(cancel_button)
+        header_bar.pack_end(connect_button)
+
+        dialog.set_titlebar(header_bar)
+        dialog.show()
+
+
+    def on_connect_rtsp_action(self, widget, _):
+        dialog = Gtk.Dialog(title="Cast to RTSP", transient_for=self.props.active_window)
+        dialog.set_modal(True)
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        dialog.set_resizable(False)
+        header_bar = Gtk.HeaderBar()
+        header_bar.set_show_title_buttons(False)
+
+
+        content_area = dialog.get_content_area()
+        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
+        container_box.set_margin_top(20)
+        container_box.set_margin_bottom(20)
+        container_box.set_margin_start(20)
+        container_box.set_margin_end(20)
+        label = Gtk.Label.new("Enable RTSP streaming, e.g. for use with VLC")
+        container_box.append(label)
+        width_entry = Gtk.Entry()
+        width_entry.set_text('1280')
+        width_entry.set_placeholder_text("width")
+        width_entry.set_hexpand(True)
+        width_entry.set_max_width_chars(4)
+        height_entry = Gtk.Entry()
+        height_entry.set_text('720')
+        height_entry.set_placeholder_text("height")
+        height_entry.set_hexpand(True)
+        height_entry.set_max_width_chars(4)
+        port_entry = Gtk.Entry()
+        port_entry.set_text('8554')
+        port_entry.set_placeholder_text("server port")
+        port_entry.set_input_purpose(Gtk.InputPurpose.NUMBER)
+        port_entry.set_hexpand(False)
+        port_entry.set_max_width_chars(4)
+        entry_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        entry_box.add_css_class("linked")
+        entry_box.append(width_entry)
+        entry_box.append(height_entry)
+        entry_box.append(Gtk.Label.new(" : "))
+        entry_box.append(port_entry)
+        container_box.append(entry_box)
+        content_area.append(container_box)
+
+
+
+        def handle_manual_connect(button):
+            width_entry.remove_css_class("error")
+            height_entry.remove_css_class("error")
+            port_entry.remove_css_class("error")
+
+            try:
+                width = int(width_entry.get_text())
+            except:
+                width_entry.add_css_class("error")
+                return
+            try:
+                height = int(height_entry.get_text())
+            except:
+                height_entry.add_css_class("error")
+                return
+            try:
+                port = int(port_entry.get_text())
+            except:
+                port_entry.add_css_class("error")
+                return
+
+            self.dbus_service.start_stream(None, width, height, False, self.props.active_window, True)
+            # self.net_service.device_list[target_id] = device
+            # self.props.active_window._glib_update_device_list()
+
+            print('Enabled RTSP server on localhost:%d'%port)
             dialog.close()
 
         connect_button = Gtk.Button.new_with_label("Connect")
@@ -169,7 +248,6 @@ class MirrorhallApplication(Adw.Application):
             try:
                 subprocess.Popen(["flatpak-spawn", "--host", "gnome-control-center", "display"])
             except:
-                # show a toast that it's not installed
                 print("gnome-control-center not found")
 
 
@@ -205,10 +283,29 @@ def main(version):
     if settings.get_int('sink-port') == 0:
         sink_port = 6901 + random.randint(0, 98)
 
-    net_service = MirrorNetworkService(sink_port)
-    dbus_service = MirrorService()
-    net_service.mdns_start_discover()
-    print("mirrorhall: network backend loaded.")
+    try:
+        net_service = MirrorNetworkService(sink_port)
+        dbus_service = MirrorService()
+        net_service.mdns_start_discover()
+        print("mirrorhall: network backend loaded.")
+    except Exception as e:
+        def on_activate(app):
+            dialog = Adw.MessageDialog.new(
+                None,
+                "Could not start backend", str(e)
+            )
+            print("Error: %s" % e)
+            dialog.set_body_use_markup(True)
+            dialog.connect("response", lambda dialog, response_id: sys.exit(1))
+            dialog.add_response("close", "Close")
+            app.add_window(dialog)
+            dialog.present()
+            dialog.show()
+
+        app = Adw.Application.new('eu.nokun.MirrorHall', Gio.ApplicationFlags.FLAGS_NONE)
+        app.connect('activate', on_activate)
+        app.run()
+        return 1
 
 
     debug = os.getenv("MH_MULTI")
