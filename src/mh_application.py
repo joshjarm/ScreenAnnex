@@ -125,7 +125,7 @@ class MirrorhallApplication(Adw.Application):
             virtual_height = 720
             target_id = '%s:%d'%(host,port)
 
-            device = MhNetworkDeviceData(target_id, host, port, host, ['added manually'], 'screen-shared-symbolic', '??')
+            device = MhNetworkDeviceData(target_id, host, port, [host], ['added manually'], 'screen-shared-symbolic', '??')
             self.dbus_service.start_stream(device, virtual_width, virtual_height, False, self.props.active_window)
             self.net_service.device_list[target_id] = device
             self.props.active_window._glib_update_device_list()
