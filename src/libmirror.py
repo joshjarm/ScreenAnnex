@@ -43,7 +43,7 @@ class MirrorService:
     def start_stream(self, device, virtual_width, virtual_height, dry = False, parent_window=None, rtsp=False):
         def _on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             # sender id -> sender_object.
-            bitrate = 6500 # TODO: stop hardcoding
+            bitrate = self.gsettings.get_int("bitrate") if self.gsettings.get_int("bitrate") else 6500
             node_id = parameters[0]
             if not dry:
                 try:

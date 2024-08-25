@@ -34,6 +34,13 @@
           </object>
         </child>
 
+        <child>
+          <object class="AdwBanner" id="rtsp_banner">
+            <property name="title">This should be hidden</property>
+            <property name="use-markup">true</property>
+          </object>
+        </child>
+
 
         <child>
           <object class="GtkStack" id="main_view">

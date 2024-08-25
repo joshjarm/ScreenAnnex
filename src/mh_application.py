@@ -22,6 +22,7 @@ class MirrorhallApplication(Adw.Application):
         super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
+        self.rtsp_server_port = None
         self.net_service = net_service
         self.dbus_service = dbus_service
         self.sink_port = sink_port
@@ -154,13 +155,13 @@ class MirrorhallApplication(Adw.Application):
 
 
         content_area = dialog.get_content_area()
-        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
-        container_box.set_margin_top(20)
-        container_box.set_margin_bottom(20)
+        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        container_box.set_margin_top(10)
+        container_box.set_margin_bottom(10)
         container_box.set_margin_start(20)
         container_box.set_margin_end(20)
-        label = Gtk.Label.new("Enable RTSP streaming, e.g. for use with VLC")
-        container_box.append(label)
+        container_box.append(Gtk.Label.new("Create a virtual screen over RTSP, e.g. for use with VLC"))
+
         width_entry = Gtk.Entry()
         width_entry.set_text('1280')
         width_entry.set_placeholder_text("width")
@@ -171,12 +172,25 @@ class MirrorhallApplication(Adw.Application):
         height_entry.set_placeholder_text("height")
         height_entry.set_hexpand(True)
         height_entry.set_max_width_chars(4)
+
+        endpoint_label = Gtk.Label()
+        endpoint_label.set_use_markup(True)
+        def set_endpoint_label(_=None):
+            endpoint_label.set_markup(
+                "A server will start on <a href=\"rtsp://localhost:%s/mirror\">rtsp://localhost:%s/mirror</a>."%(
+                    port_entry.get_text(),
+                    port_entry.get_text(),
+                )
+            )
+
         port_entry = Gtk.Entry()
         port_entry.set_text('8554')
         port_entry.set_placeholder_text("server port")
         port_entry.set_input_purpose(Gtk.InputPurpose.NUMBER)
         port_entry.set_hexpand(False)
         port_entry.set_max_width_chars(4)
+        port_entry.connect("changed", set_endpoint_label)
+
         entry_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         entry_box.add_css_class("linked")
         entry_box.append(width_entry)
@@ -186,6 +200,8 @@ class MirrorhallApplication(Adw.Application):
         container_box.append(entry_box)
         content_area.append(container_box)
 
+        container_box.append(endpoint_label)
+        set_endpoint_label()
 
 
         def handle_manual_connect(button):
@@ -213,7 +229,9 @@ class MirrorhallApplication(Adw.Application):
             # self.net_service.device_list[target_id] = device
             # self.props.active_window._glib_update_device_list()
 
-            print('Enabled RTSP server on localhost:%d'%port)
+            print('Enabled RTSP server on rtsp://localhost:%d/mirror'%port)
+            self.rtsp_server_port = port
+            self.props.active_window.set_rtsp_server_port(port)
             dialog.close()
 
         connect_button = Gtk.Button.new_with_label("Connect")
@@ -311,10 +329,3 @@ def main(version):
     debug = os.getenv("MH_MULTI")
     app = MirrorhallApplication(net_service, dbus_service, sink_port, debug)
     return app.run(sys.argv)
-
-
-
-
-
-
-

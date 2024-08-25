@@ -19,6 +19,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     set_prefer_dark_mode = None
 
     header_bar = Gtk.Template.Child()
+    rtsp_banner = Gtk.Template.Child()
     label = Gtk.Template.Child()
     spinner = Gtk.Template.Child()
     switch_role = Gtk.Template.Child()
@@ -53,6 +54,10 @@ class MirrorhallWindow(Adw.ApplicationWindow):
     def _glib_update_device_list(self):
         self.set_device_list(self.net_service.device_list.values())
         return True
+    
+    def set_rtsp_server_port(self, port):
+        self.rtsp_banner.set_title("A virtual monitor is active on <a href='rtsp://{}:{}/mirror'>rtsp://{}:{}/mirror</a>.".format(self.net_service.get_iface_ips()[0], port, self.net_service.get_iface_ips()[0], port))
+        self.rtsp_banner.set_revealed(True)
 
     # Binds the GStreamer player widget to the pipeline
     def setup_video_player(self):
@@ -91,6 +96,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
 
     def switch_role_cb(self, button):
         if self.main_view.get_visible_child_name() == "client_view":
+            self.rtsp_banner.set_revealed(False)
             if not self.video_player.get_first_child():
                 self.setup_video_player()
             self.net_service.mdns_start_announce()
@@ -100,7 +106,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.set_dark_mode(True)
             self.main_view.set_visible_child_name("server_view")
             self.switch_role.set_label("Exit the Mirror")
-            self.server_ip_list.set_markup("🔴 live on <b>{}</b>, port <b>{}</b>".format(self.net_service.get_iface_ip(), self.sink_port))
+            self.server_ip_list.set_markup("🔴 live on <b>{}</b>, port <b>{}</b>".format(self.net_service.get_iface_ips()[0], self.sink_port))
         else:
             self.net_service.mdns_stop_announce()
             self.net_service.mdns_start_discover()

@@ -4,6 +4,7 @@ Generates hardware-specific GStreamer video pipelines for optimized streaming
 
 import gi
 gi.require_version('Gst', '1.0')
+gi.require_version('GstRtspServer', '1.0')
 from gi.repository import Gst, GLib, Gio, GstRtspServer, GObject
 
 class PipelineService:
@@ -179,25 +180,21 @@ class PipelineService:
     
     def start_rtsp_server(self, node_id):
         self.server = GstRtspServer.RTSPServer()
-        f = MyFactory(node_id)
+        f = RtspFactory(node_id)
         f.set_shared(True)
         m = self.server.get_mount_points()
         m.add_factory("/mirror", f)
         self.server.attach(None)
 
 
-class MyFactory(GstRtspServer.RTSPMediaFactory):
+class RtspFactory(GstRtspServer.RTSPMediaFactory):
         def __init__(self, node_id):
             GstRtspServer.RTSPMediaFactory.__init__(self)
             self.node_id = node_id
 
         def do_create_element(self, url):
             s_src = "pipewiresrc path=%s ! video/x-raw,rate=30,width=1280,height=720 ! videoconvert "%(self.node_id)
-            #s_h264 = "videoconvert ! vaapiencode_h264 bitrate=6500"
-            #s_src = "videotestsrc ! video/x-raw,rate=30,width=320,height=240,format=I420"
-            s_h264 = "x264enc tune=zerolatency bitrate=1000 speed-preset=faster"
+            s_h264 = "x264enc tune=zerolatency bitrate=6500 speed-preset=faster"
             pipeline_str = "( {s_src} ! queue ! {s_h264} ! queue ! rtph264pay name=pay0 pt=96 )".format(**locals())
-            # if len(sys.argv) > 1:
-            #       pipeline_str = " ".join(sys.argv[1:])
             print(pipeline_str)
             return Gst.parse_launch(pipeline_str)
