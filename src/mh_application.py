@@ -155,6 +155,11 @@ class MirrorhallApplication(Adw.Application):
 
 
         content_area = dialog.get_content_area()
+
+        banner = Adw.Banner.new("RTSP latency is utter horseshit. This should be a last resort ☠️")
+        banner.set_revealed(True)
+        content_area.append(banner)
+        
         container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         container_box.set_margin_top(10)
         container_box.set_margin_bottom(10)
