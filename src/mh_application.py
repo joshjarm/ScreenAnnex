@@ -22,7 +22,7 @@ class MirrorhallApplication(Adw.Application):
         super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
-        self.rtsp_server_port = None
+        self.rtsp_server_endpoint = None
         self.net_service = net_service
         self.dbus_service = dbus_service
         self.sink_port = sink_port
@@ -30,7 +30,7 @@ class MirrorhallApplication(Adw.Application):
         self.create_action('about', self.on_about_action)
         self.create_action('preferences', self.on_preferences_action)
         self.create_action('connect-manually', self.on_connect_manually_action, ['<primary>c'])
-        self.create_action('connect-rtsp', self.on_connect_rtsp_action, ['<primary>r'])
+        self.rtsp_action = self.create_action('connect-rtsp', self.on_connect_rtsp_action, ['<primary>r'])
         self.create_action('set-max-res', self.on_set_max_res_action)
         self.create_action('switch-role', lambda *_: self.props.active_window.switch_role_cb(None), ['<primary>x'])
         if self.gnome_settings_available():
@@ -156,7 +156,15 @@ class MirrorhallApplication(Adw.Application):
 
         content_area = dialog.get_content_area()
 
-        banner = Adw.Banner.new("RTSP latency is utter horseshit. This should be a last resort ☠️")
+        if not self.rtsp_server_endpoint:
+            banner_text = "☠️ RTSP latency is awful. This should be a last resort."
+        else:
+            banner_text = "📡 You already have one active stream at <a href=\"rtsp://localhost:8554/%s\">rtsp://localhost:8554/%s</a>"%(
+                self.rtsp_server_endpoint, self.rtsp_server_endpoint
+            )
+        banner = Adw.Banner()
+        banner.set_use_markup(True)
+        banner.set_title(banner_text)
         banner.set_revealed(True)
         content_area.append(banner)
         
@@ -182,26 +190,24 @@ class MirrorhallApplication(Adw.Application):
         endpoint_label.set_use_markup(True)
         def set_endpoint_label(_=None):
             endpoint_label.set_markup(
-                "A server will start on <a href=\"rtsp://localhost:%s/mirror\">rtsp://localhost:%s/mirror</a>."%(
-                    port_entry.get_text(),
-                    port_entry.get_text(),
+                "A server will start on <a href=\"rtsp://localhost:8554/%s\">rtsp://localhost:8554/%s</a>."%(
+                    endpoint_entry.get_text(),
+                    endpoint_entry.get_text(),
                 )
             )
 
-        port_entry = Gtk.Entry()
-        port_entry.set_text('8554')
-        port_entry.set_placeholder_text("server port")
-        port_entry.set_input_purpose(Gtk.InputPurpose.NUMBER)
-        port_entry.set_hexpand(False)
-        port_entry.set_max_width_chars(4)
-        port_entry.connect("changed", set_endpoint_label)
+        endpoint_entry = Gtk.Entry()
+        endpoint_entry.set_text('mirror')
+        endpoint_entry.set_placeholder_text("endpoint")
+        endpoint_entry.set_hexpand(False)
+        endpoint_entry.set_max_width_chars(8)
+        endpoint_entry.connect("changed", set_endpoint_label)
 
         entry_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
         entry_box.add_css_class("linked")
         entry_box.append(width_entry)
         entry_box.append(height_entry)
-        entry_box.append(Gtk.Label.new(" : "))
-        entry_box.append(port_entry)
+        entry_box.append(endpoint_entry)
         container_box.append(entry_box)
         content_area.append(container_box)
 
@@ -212,7 +218,7 @@ class MirrorhallApplication(Adw.Application):
         def handle_manual_connect(button):
             width_entry.remove_css_class("error")
             height_entry.remove_css_class("error")
-            port_entry.remove_css_class("error")
+            endpoint_entry.remove_css_class("error")
 
             try:
                 width = int(width_entry.get_text())
@@ -224,22 +230,28 @@ class MirrorhallApplication(Adw.Application):
             except:
                 height_entry.add_css_class("error")
                 return
-            try:
-                port = int(port_entry.get_text())
-            except:
-                port_entry.add_css_class("error")
+            
+            endpoint = endpoint_entry.get_text()
+
+            if endpoint == "" or not endpoint.isalnum():
+                endpoint_entry.add_css_class("error")
+                return
+            
+            if self.dbus_service.get_session('rtsp:%s'%endpoint, 8554)[0]:
+                endpoint_entry.add_css_class("error")
                 return
 
-            self.dbus_service.start_stream(None, width, height, False, self.props.active_window, True)
+            self.dbus_service.start_stream(None, width, height, False, self.props.active_window, endpoint)
             # self.net_service.device_list[target_id] = device
             # self.props.active_window._glib_update_device_list()
 
-            print('Enabled RTSP server on rtsp://localhost:%d/mirror'%port)
-            self.rtsp_server_port = port
-            self.props.active_window.set_rtsp_server_port(port)
+            print('Enabled RTSP server on rtsp://localhost:8554/%s'%endpoint)
+            self.rtsp_server_endpoint = endpoint
+            self.props.active_window.set_rtsp_server_endpoint(endpoint)
+            self.rtsp_action.set_enabled(False)
             dialog.close()
 
-        connect_button = Gtk.Button.new_with_label("Connect")
+        connect_button = Gtk.Button.new_with_label("Stream")
         connect_button.add_css_class("suggested-action")
         cancel_button = Gtk.Button.new_with_label("Cancel")
         connect_button.connect("clicked", handle_manual_connect)
@@ -281,6 +293,7 @@ class MirrorhallApplication(Adw.Application):
         self.add_action(action)
         if shortcuts:
             self.set_accels_for_action(f"app.{name}", shortcuts)
+        return action
 
     # Update supported resolutions
     # TODO: is this correct? embed better compatibility

@@ -55,9 +55,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
         self.set_device_list(self.net_service.device_list.values())
         return True
     
-    def set_rtsp_server_port(self, port):
-        self.rtsp_banner.set_title("A virtual monitor is active on <a href='rtsp://{}:{}/mirror'>rtsp://{}:{}/mirror</a>.".format(self.net_service.get_iface_ips()[0], port, self.net_service.get_iface_ips()[0], port))
-        self.rtsp_banner.set_revealed(True)
+    def set_rtsp_server_endpoint(self, endpoint):
+        self.rtsp_banner.set_title("A virtual monitor is active on <a href='rtsp://{}:8554/{}'>rtsp://{}:8554/{}</a>.".format(self.net_service.get_iface_ips()[0], endpoint, self.net_service.get_iface_ips()[0], endpoint))
+        self.rtsp_banner.set_revealed(endpoint is not None)
 
     # Binds the GStreamer player widget to the pipeline
     def setup_video_player(self):
@@ -102,6 +102,7 @@ class MirrorhallWindow(Adw.ApplicationWindow):
             self.net_service.mdns_start_announce()
             self.net_service.mdns_stop_discover()
             self.dbus_service.stop_all_streams()
+            self.set_rtsp_server_endpoint(None)
 
             self.set_dark_mode(True)
             self.main_view.set_visible_child_name("server_view")

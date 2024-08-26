@@ -4,8 +4,8 @@ Generates hardware-specific GStreamer video pipelines for optimized streaming
 
 import gi
 gi.require_version('Gst', '1.0')
-gi.require_version('GstRtspServer', '1.0')
-from gi.repository import Gst, GLib, Gio, GstRtspServer, GObject
+from gi.repository import Gst, GLib, Gio, GObject
+
 
 class PipelineService:
     # Hardware compatible with the available sources, sorted by preference
@@ -178,23 +178,28 @@ class PipelineService:
 
         raise Exception("No suitable encoder found")
     
-    def start_rtsp_server(self, node_id):
+    def start_rtsp_server(self, node_id, endpoint = 'mirror'):
+        try:
+            gi.require_version('GstRtspServer', '1.0')
+            from gi.repository import GstRtspServer
+
+            class RtspFactory(GstRtspServer.RTSPMediaFactory):
+                def __init__(self, node_id):
+                    GstRtspServer.RTSPMediaFactory.__init__(self)
+                    self.node_id = node_id
+
+                def do_create_element(self, url):
+                    s_src = "pipewiresrc path=%s ! video/x-raw,rate=30,width=1280,height=720 ! videoconvert "%(self.node_id)
+                    s_h264 = "x264enc tune=zerolatency bitrate=6500 speed-preset=faster"
+                    pipeline_str = "( {s_src} ! queue ! {s_h264} ! queue ! rtph264pay name=pay0 pt=96 )".format(**locals())
+                    print(pipeline_str)
+                    return Gst.parse_launch(pipeline_str)
+        except:
+            raise Exception("gst-rtsp-server is not installed")
+        
         self.server = GstRtspServer.RTSPServer()
         f = RtspFactory(node_id)
         f.set_shared(True)
         m = self.server.get_mount_points()
-        m.add_factory("/mirror", f)
+        m.add_factory("/"+endpoint, f)
         self.server.attach(None)
-
-
-class RtspFactory(GstRtspServer.RTSPMediaFactory):
-        def __init__(self, node_id):
-            GstRtspServer.RTSPMediaFactory.__init__(self)
-            self.node_id = node_id
-
-        def do_create_element(self, url):
-            s_src = "pipewiresrc path=%s ! video/x-raw,rate=30,width=1280,height=720 ! videoconvert "%(self.node_id)
-            s_h264 = "x264enc tune=zerolatency bitrate=6500 speed-preset=faster"
-            pipeline_str = "( {s_src} ! queue ! {s_h264} ! queue ! rtph264pay name=pay0 pt=96 )".format(**locals())
-            print(pipeline_str)
-            return Gst.parse_launch(pipeline_str)

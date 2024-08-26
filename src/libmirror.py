@@ -40,7 +40,9 @@ class MirrorService:
         self.sessions["%s:%d"%(host, port)]['pipeline'] = pipeline
 
     # Starts a stream on the given device
-    def start_stream(self, device, virtual_width, virtual_height, dry = False, parent_window=None, rtsp=False):
+    # dry: perform a dry run, do not start the stream
+    # rtsp_endpoint: if set, start an RTSP server on the given port instead of a raw stream
+    def start_stream(self, device, virtual_width, virtual_height, dry = False, parent_window=None, rtsp_endpoint=None):
         def _on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             # sender id -> sender_object.
             bitrate = self.gsettings.get_int("bitrate") if self.gsettings.get_int("bitrate") else 6500
@@ -49,8 +51,8 @@ class MirrorService:
             if not dry:
                 try:
                     format_element = "video/x-raw,max-framerate=%d/1,width=%d,height=%d !"%(framerate, virtual_width, virtual_height)
-                    if rtsp:
-                        self.pipeline_service.start_rtsp_server(node_id)
+                    if rtsp_endpoint:
+                        self.pipeline_service.start_rtsp_server(node_id, rtsp_endpoint)
                     else:
                         self.start_pipeline(host, port, node_id, format_element, bitrate)
                 except Exception as e:
@@ -62,9 +64,9 @@ class MirrorService:
         if not device and dry:
             host = "dummy"
             port = 0
-        elif rtsp:
-            host = "rtsp"
-            port = 8554 # TODO: pass
+        elif rtsp_endpoint:
+            host = "rtsp:%s"%rtsp_endpoint
+            port = 8554
         elif not device and not dry:
             raise Exception('No valid device has been provided')
         else:
@@ -175,12 +177,12 @@ class MirrorService:
         if "%s:%d"%(host, port) not in self.sessions:
             self.sessions["%s:%d"%(host, port)] = {}
 
-    # Fetches an existing session identifier, or None if it is not found 
+    # Fetches an existing session identifier, or a (None,None) tuple if it is not found 
     def get_session(self, host, port):
         d = self.sessions["%s:%d"%(host, port)] if "%s:%d"%(host, port) in self.sessions else {}
         return ( d['session'] if 'session' in d else None, d['pipeline'] if 'pipeline' in d else None)
     
-    # Removes a session from the list
+    # Removes a session from the list - TODO: replacement/deletion logic?
     def delete_session(self, host, port):
         if "%s:%d"%(host, port) in self.sessions:
             del self.sessions["%s:%d"%(host, port)]
