@@ -4,7 +4,7 @@
   <requires lib="Adw" version="1.0"/>
   <template class="MirrorhallWindow" parent="AdwApplicationWindow">
     <property name="title">Mirror Hall</property>
-    <property name="default-width">600</property>
+    <property name="default-width">500</property>
     <property name="default-height">450</property>
     <child>
       <object class="GtkBox" id="outer_box">
