@@ -77,7 +77,7 @@ class MirrorNetworkService:
                         is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
                         icon = "phone" if is_phone else "computer"
                         supported_codecs = props[b"mhcast_supported_codecs"].decode("utf-8").split(",")
-                        self.device_list[name] = MhNetworkDeviceData(dname, hostname, port, ips, resolutions, icon, supported_codecs)
+                        self.device_list["%s:%s"%(hostname,port)] = MhNetworkDeviceData(dname, hostname, port, ips, resolutions, icon, supported_codecs)
                         
                         
                         print("Resolved a new service: " + dname)

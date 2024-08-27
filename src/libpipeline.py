@@ -14,32 +14,44 @@ class PipelineService:
             'name': 'avdec_h264',
             'args': '',
             'h264parse': False,
+            'software': True,
         },
         {   # Intel / AMD using VAAPI - new plugin
             'name': 'vaapih264dec',
             'args': '',
             'h264parse': False,
+            'software': False,
         },
         {   # Intel / AMD using VAAPI - bad plugin
             'name': 'vah264dec',
             'args': '',
-            'h264parse': False,
+            'h264parse': True,
+            'software': False,
         },
         {   # Qualcomm / Venus
             'name': 'v4l2h264dec',
             'args': '',
-            'h264parse': True,
+            'h264parse': True, # TODO: check this
+            'software': False,
         },
         {   # NVidia devices
             'name': 'omxh264dec',
             'args': '',
-            'h264parse': False,
+            'h264parse': False, # TODO: check this
+            'software': False,
         },
         {   # Other weird NVidia devices
             'name': 'nvv4l2decoder',
             'args': '',
-            'h264parse': False,
-        }
+            'h264parse': False, # TODO: check this
+            'software': False,
+        },
+        {   # OpenH264 - software-based - looks very bad
+            'name': 'openh264dec',
+            'args': '',
+            'h264parse': True,
+            'software': True,
+        },
     ]
     gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
     
@@ -64,7 +76,7 @@ class PipelineService:
             pipeline_desc = self.gsettings.get_string('force-decode-pipeline')
 
 
-        print("Using pipeline: " + pipeline_desc)
+        print("Sink pipeline: " + pipeline_desc)
         return Gst.parse_bin_from_description(pipeline_desc, True)
 
     # Picks the best available source for the incoming stream
@@ -76,7 +88,7 @@ class PipelineService:
             (
                 'udpsrc',
                 'port=%d' % port, 
-                'application/x-rtp, clock-rate=90000, media=video, format=I420, encoding-name=H264, payload=96, stream-format=byte-stream ! queue ! rtph264depay'
+                'application/x-rtp, clock-rate=90000, media=video, encoding-name=H264, payload=96, stream-format=byte-stream ! queue ! rtph264depay'
             ),
             # TODO: RTSP support (requires server port knowledge)
             # (
@@ -97,12 +109,10 @@ class PipelineService:
             print("Forcing decode pipeline: %s" % self.gsettings.get_string('force-decode-pipeline'))
             return self.gsettings.get_string('force-decode-pipeline')
 
-        if self.gsettings.get_boolean('force-encode-software'):
-            print("Forcing software decoder (avdec_h264)")
-            return 'avdec_h264 ! videoconvert' # TODO: drop openh264 support, move to avdec_h264
-
         for decoder in self.known_decoders:
             if Gst.ElementFactory.find(decoder['name']):
+                if self.gsettings.get_boolean('force-encode-software') and not decoder['software']:
+                    print("Skipping decoder %s because software-based decoding is forced" % decoder['name'])
                 print("Best decoder: %s %s" % (decoder['name'], decoder['args']))
                 parser = 'h264parse ! ' if decoder['h264parse'] else ''
                 return ('%s%s %s  ! queue ! videoconvert' % (parser, decoder['name'], decoder['args']))
@@ -140,15 +150,12 @@ class PipelineService:
 
         # should be sorted by preference
         encoders = [
-            ["x264enc", "%s bitrate=%d speed-preset=%s"%(x264_tune, bitrate,x264_preset)],
-            ["vaapih264enc", "bitrate=%d"%bitrate],
+            ["x264enc", "%s bitrate=%d speed-preset=%s byte-stream=true"%(x264_tune, bitrate,x264_preset)],
             ["vah264enc", "bitrate=%d"%bitrate],
+            ["vaapih264enc", "bitrate=%d"%bitrate],
             ["avenc_h264_omx","bitrate=%d"%bitrate],
-            ["avenc_h264_v4l2m2m",""],
             ["v4l2h264enc",""],
-            ["avenc_h264_vaapi",""],            
-            ["avdec_h264","bitrate=%d"%bitrate],
-            ["openh264enc",""]
+            ["openh264enc","bitrate=%d"%bitrate],
         ]
 
 
@@ -157,10 +164,9 @@ class PipelineService:
             return Gst.parse_launch(self.gsettings.get_string("force-encode-pipeline"))
 
         if self.gsettings.get_boolean("force-encode-software"):
-            print("Forcing software encoder")
+            print("Forcing software encoder. This might be slow.")
             encoders = [
-                # avenc_h264?
-                ["avenc_h264",""]
+                ["openh264enc","bitrate=%d"%bitrate],
             ]
 
         for (encoder, options) in encoders:
@@ -171,7 +177,7 @@ class PipelineService:
                 pipeline_desc = self.create_sender_pipeline_description(node_id, format_element, host, port, encoder, options)
                 l = Gst.parse_launch(pipeline_desc)
                 if l:
-                    print("Using pipeline: %s"%pipeline_desc)
+                    print("Stream pipeline: %s"%pipeline_desc)
                     return l
             except Exception:
                 continue
