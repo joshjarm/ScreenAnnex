@@ -32,12 +32,11 @@
     "finish-args": [
         "--share=network",
         "--share=ipc",
-        "--socket=fallback-x11",
         "--device=dri",
+        "--socket=fallback-x11",
         "--socket=wayland",
-        "--socket=session-bus",
         "--filesystem=xdg-run/pipewire-0",
-        "--talk-name=org.freedesktop.Flatpak",
+        "--talk-name=org.gnome.Mutter.ScreenCast",
         "--env=GST_DEBUG=2",
         "--env=GST_PLUGIN_PATH=/app/lib/gstreamer-1.0:/usr/lib/gstreamer-1.0"
     ],
