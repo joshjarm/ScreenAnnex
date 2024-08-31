@@ -71,6 +71,6 @@
 .device-item:checked {
 	border: 1px solid @accent_color;
 	border-radius: 12px;
-	background-color: #eaeaff; /* TODO: do not hardcode, find good compromise */
+	background-color: @view_bg_color;
 	color: @accent_color;
 }

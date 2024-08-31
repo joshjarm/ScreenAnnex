@@ -151,7 +151,7 @@ class PipelineService:
         # should be sorted by preference
         encoders = [
             # TODO: spicy encoder -> ["x264enc", "%s bitrate=%d speed-preset=%s byte-stream=true"%(x264_tune, bitrate,x264_preset)],
-            ["vah264enc", "bitrate=%d"%bitrate],
+            ["vah264enc", "target-usage=7 bitrate=%d"%bitrate],
             ["vaapih264enc", "bitrate=%d"%bitrate],
             ["avenc_h264_omx","bitrate=%d"%bitrate],
             ["v4l2h264enc",""],
