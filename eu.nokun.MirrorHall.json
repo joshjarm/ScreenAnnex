@@ -4,17 +4,24 @@
     "runtime-version": "master",
     "add-extensions": {
         "org.freedesktop.Platform.ffmpeg-full": {
-            "version": "23.08",
+            "version": "24.08beta",
             "directory": "lib/ffmpeg",
             "add-ld-path": ".",
             "no-autodownload": false,
             "autodelete": false
+        },
+        "org.freedesktop.Platform.GStreamer.gstreamer-vaapi": {
+            "directory": "lib/gstreamer-1.0",
+            "version": "24.08beta",
+            "autodelete": false,
+            "no-autodownload": true,
+            "add-ld-path": "lib",
+            "download-if": "have-intel-gpu",
+            "autoprune-unless": "have-intel-gpu"
         }
+
     },
     "sdk": "org.gnome.Sdk",
-    "sdk-extensions": [
-        "org.freedesktop.Sdk.Extension.rust-stable"
-    ],
     "build-options": {
         "env": {
             "CARGO_HOME": "/run/build/cargo-c/cargo"
@@ -32,7 +39,7 @@
         "--filesystem=xdg-run/pipewire-0",
         "--talk-name=org.freedesktop.Flatpak",
         "--env=GST_DEBUG=2",
-        "--env=GST_PLUGIN_PATH=/app/lib64/gstreamer-1.0:/app/lib/gstreamer-1.0:"
+        "--env=GST_PLUGIN_PATH=/app/lib/gstreamer-1.0:/usr/lib/gstreamer-1.0"
     ],
     "cleanup": [
         "/include",
@@ -67,69 +74,24 @@
             ]
         },
         {
-            "name": "x264",
-            "config-opts": [
-                "--prefix=/app",
-                "--enable-shared",
-                "--disable-cli",
-                "--system-libx264",
-                "--enable-pic",
-                "--enable-lto"
-            ],
-            "sources": [
-                {
-                    "type": "git",
-                    "url": "https://code.videolan.org/videolan/x264.git",
-                    "branch": "stable",
-                    "commit": "31e19f92f00c7003fa115047ce50978bc98c3a0d"
-                }
-            ]
-        },
+	    "name": "clapper",
+	    "buildsystem": "meson",
+	    "sources": [
+	        {
+		    "type": "git",
+		    "url": "https://github.com/Rafostar/clapper",
+		    "tag": "0.6.1"
+	        }
+	    ]
+	},
         {
-            "name": "cargo-c",
-            "buildsystem": "simple",
-            "build-commands": [
-                "cargo install cargo-c --root /app"
-            ],
-            "build-options": {
-                "build-args": [
-                    "--share=network"
-                ]
-            },
-            "cleanup": [
-                "*"
-            ]
-        },
-        {
-            "name": "gst-plugins-rs",
-            "buildsystem": "simple",
-            "sources": [
-                {
-                    "type": "git",
-                    "url": "https://gitlab.freedesktop.org/gstreamer/gst-plugins-rs",
-                    "tag": "0.13.0"
-                }
-            ],
-            "build-options": {
-                "build-args": [
-                    "--share=network"
-                ]
-            },
-            "build-commands": [
-                "cargo cinstall -p gst-plugin-gtk4 --prefix=/app"
-            ]
-        },
-        {
-            "name": "gstreamer-plugins-ugly",
-            "config-opts": [
-                "-D=x264=enabled"
-            ],
+            "name": "gst-rtsp-server",
             "buildsystem": "meson",
             "sources": [
                 {
-                    "type": "archive",
-                    "url": "https://gstreamer.freedesktop.org/src/gst-plugins-ugly/gst-plugins-ugly-1.18.5.tar.xz",
-                    "sha256": "df32803e98f8a9979373fa2ca7e05e62f977b1097576d3a80619d9f5c69f66d9"
+                    "type": "git",
+                    "url": "https://github.com/GStreamer/gst-rtsp-server",
+                    "tag": "1.19.2"
                 }
             ]
         },

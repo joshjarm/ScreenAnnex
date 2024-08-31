@@ -150,12 +150,12 @@ class PipelineService:
 
         # should be sorted by preference
         encoders = [
-            ["x264enc", "%s bitrate=%d speed-preset=%s byte-stream=true"%(x264_tune, bitrate,x264_preset)],
+            # TODO: spicy encoder -> ["x264enc", "%s bitrate=%d speed-preset=%s byte-stream=true"%(x264_tune, bitrate,x264_preset)],
             ["vah264enc", "bitrate=%d"%bitrate],
             ["vaapih264enc", "bitrate=%d"%bitrate],
             ["avenc_h264_omx","bitrate=%d"%bitrate],
             ["v4l2h264enc",""],
-            ["openh264enc","bitrate=%d"%bitrate],
+            ["openh264enc","complexity=low bitrate=%d"%bitrate],
         ]
 
 
@@ -196,8 +196,8 @@ class PipelineService:
 
                 def do_create_element(self, url):
                     s_src = "pipewiresrc path=%s ! video/x-raw,rate=30,width=1280,height=720 ! videoconvert "%(self.node_id)
-                    s_h264 = "x264enc tune=zerolatency bitrate=6500 speed-preset=faster"
-                    pipeline_str = "( {s_src} ! queue ! {s_h264} ! queue ! rtph264pay name=pay0 pt=96 )".format(**locals())
+                    s_openh264 = "openh264enc complexity=low bitrate={}"%(6500)
+                    pipeline_str = "( {s_src} ! queue ! {s_openh264} ! queue ! rtph264pay name=pay0 pt=96 )".format(**locals())
                     print(pipeline_str)
                     return Gst.parse_launch(pipeline_str)
         except:
