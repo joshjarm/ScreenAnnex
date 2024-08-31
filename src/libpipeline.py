@@ -184,7 +184,7 @@ class PipelineService:
 
         raise Exception("No suitable encoder found")
     
-    def start_rtsp_server(self, node_id, endpoint = 'mirror'):
+    def start_rtsp_server(self, node_id, endpoint = 'mirror', bitrate = 6500):
         try:
             gi.require_version('GstRtspServer', '1.0')
             from gi.repository import GstRtspServer
@@ -196,7 +196,7 @@ class PipelineService:
 
                 def do_create_element(self, url):
                     s_src = "pipewiresrc path=%s ! video/x-raw,rate=30,width=1280,height=720 ! videoconvert "%(self.node_id)
-                    s_openh264 = "openh264enc complexity=low bitrate={}"%(6500)
+                    s_openh264 = "openh264enc complexity=low bitrate=%d"%(bitrate)
                     pipeline_str = "( {s_src} ! queue ! {s_openh264} ! queue ! rtph264pay name=pay0 pt=96 )".format(**locals())
                     print(pipeline_str)
                     return Gst.parse_launch(pipeline_str)
