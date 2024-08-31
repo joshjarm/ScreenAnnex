@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop">
-  <id>eu.nokun.MirrorHall.desktop</id>
+  <id>eu.nokun.MirrorHall</id>
+  <launchable type="desktop-id">eu.nokun.MirrorHall.desktop</launchable>
   <name translatable="no">Mirror Hall</name>
   <developer_name translatable="no">Raffaele T.</developer_name>
   <url type="homepage">https://nokun.eu/mirrorhall</url>
@@ -46,12 +47,16 @@
     <content_attribute id="money-purchasing">none</content_attribute>
     <content_attribute id="money-gambling">none</content_attribute>
   </content_rating>
-  <custom>
-    <value key="Purism::form_factor">workstation</value>
-    <value key="Purism::form_factor">mobile</value>
-  </custom>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </recommends>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
   <releases>
-    <release version="0.1.0" date="2024-05-20">
+    <release version="0.1.0" date="2024-09-01">
       <description>
         <p>Initial testing release. Lots of bugs.</p>
       </description>
