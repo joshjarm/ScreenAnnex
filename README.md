@@ -5,23 +5,27 @@ A low-latency virtual display app for GNOME
 
 ## How does it work?
 
-MirrorHall tries to simplify wireless video streaming between Linux desktop and
-mobile devices. It is optimized for low latency, and is based on `gstreamer` and
-GNOME's `mutter` screen sharing APIs.
+MirrorHall creates virtual second monitors over the network using UDP video 
+streaming among Linux desktop or mobile devices. It is optimized for low latency, 
+and is based on `gstreamer` and GNOME's `mutter` screen sharing APIs.
 
 
 ## Disclaimer
 
-This is an *early proof of concept* to show that Linux wireless displays are cool.
-It is *not* usable at production level, and encryption on video streams is *not*
-guaranteed. Proceed at your own risk.
+This is an *early proof of concept* and has several drawbacks. It is *nowhere* 
+near usable at production level, and the video stream is *not* encrypted over
+the network. Proceed at your own risk.
 
-## To Do
+## Supported devices
 
-Some things block us from release:
+This app supports hardware encoding for some ARM and x86 devices, more specifically:
 
-- proper handling of ports (incl. negotiation) and screen resolution,
-- configurability and negotiation of codecs, etc.
+- Modern Intel and AMD CPUs (vaapi)
+- Qualcomm CPUs (via v4l2)
+
+If you have an unsupported CPU/GPU configuration, a software fallback will be used
+at the expense of some performance and CPU load.
+
 
 ## Screenshots
 
