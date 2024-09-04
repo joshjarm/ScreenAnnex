@@ -94,6 +94,7 @@
                 }
             ]
         },
+        "spicy-codecs.json",
         {
             "name": "mirrorhall",
             "builddir": true,
