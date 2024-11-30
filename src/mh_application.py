@@ -36,6 +36,7 @@ class MirrorhallApplication(Adw.Application):
         if self.gnome_settings_available():
             self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action, ['<primary>d'])
 
+
     def do_activate(self):
         win = self.props.active_window
         
@@ -43,6 +44,12 @@ class MirrorhallApplication(Adw.Application):
             win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, sink_port=self.sink_port, application=self)
         win.present()
         self._update_resolutions(win.get_surface())
+
+        self.inhibit(
+            None,
+            Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
+            'A virtual display might be active.'
+        )
 
     def on_about_action(self, widget, _):
         about = Adw.AboutWindow(transient_for=self.props.active_window,
