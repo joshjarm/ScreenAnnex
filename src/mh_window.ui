@@ -137,7 +137,7 @@
                   <object class="AdwToastOverlay" id="toast_overlay">
                     <property name="child">
                       <object class="GtkBox" id="server_view">
-                        <property name="valign">center</property>
+                        <property name="valign">fill</property>
                         <property name="halign">fill</property>
                         <property name="vexpand">true</property>
                         <property name="hexpand">true</property>

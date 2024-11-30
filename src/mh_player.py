@@ -50,9 +50,9 @@ class GstMirrorWidget(Gtk.Box):
             except:
                 paintable = gtksink.props.paintable
                 widget = Gtk.Picture.new_for_paintable(paintable)
-                widget.set_size_request(360, 360)
-                widget.set_hexpand(True)
-                widget.set_vexpand(True)
+            widget.set_size_request(300, 300)
+            widget.set_hexpand(True)
+            widget.set_vexpand(True)
             
             widget.add_css_class("mirror-widget")
 
