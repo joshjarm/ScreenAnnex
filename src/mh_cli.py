@@ -18,19 +18,31 @@ def run(version):
     parser.add_argument('args', type=str, nargs='*', help='Arguments to pass to command')
     args = parser.parse_args()
     if args.command == 'cast':
+        if len(args.args) < 2:
+            print('The command `mirrorhall cast` requires at least two arguments: [host] [port].')
+            print('Please run `mirrorhall help` for more information.')
+            return
         cast(args.args[0], int(args.args[1]), int(args.args[2]) if len(args.args) > 2 else 1280, int(args.args[3]) if len(args.args) > 3 else 720)
     elif args.command == 'make-mirror':
         make_mirror(int(args.args[0]) if len(args.args) > 0 else 800, int(args.args[1]) if len(args.args) > 1 else 480)
     elif args.command == 'sink':
+        if len(args.args) < 2:
+            print('The command `mirrorhall sink` requires at least one arguments: [port].')
+            print('Please run `mirrorhall help` for more information.')
+            return
         sink(int(args.args[0]), len(args.args) > 1 and args.args[1] == 'print')
     else:
         print('Usage: mirrorhall [command] [args]\n')
+
         print('mirrorhall cast [ip] [port] [width?] [height?]')
         print(' -> creates virtual screen and streams it to ip:port\n')
+
         print('mirrorhall make-mirror [width] [height]')
         print(' -> creates virtual screen and outputs PipeWire handle\n')
+
         print('mirrorhall sink [port] [print?]')
-        print(' -> starts accepting virtual streams on [port]')
+        print(' -> starts accepting virtual streams on [port]. If `print` is given,')
+        print('    returns the GStreamer pipeline needed to build a MirrorHall sink.')
 
 # Casts to the specified host and port 
 def cast(host: str, port: int, width=1280, height=720):
