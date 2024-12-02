@@ -14,6 +14,17 @@ from .libmirror import MirrorService
 
 # Main application singleton
 class MirrorhallApplication(Adw.Application):
+    # Warn Mutter users about Mirror Hall crashing GNOME 47.x
+    biggus_textus = """
+<span size="large" weight="800">⚠️ Disclaimer</span>
+
+Mirror Hall uses a GNOME API which is still experimental, and has been found to crash some versions of GNOME including the latest 47.x.
+
+This is <a href="https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/4148">an upstream bug</a>, and we do not recommend using Mirror Hall in production contexts until a fix is found.
+
+This bug appeared later than GNOME 46, when this app was initially released. Apologies for the inconvenience.
+"""
+
     def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, debug):
         session_id = '-sess'+str(random.random() * 100000) if debug else ''# hack to allow launching many instances at the same time
         if debug:
@@ -45,11 +56,35 @@ class MirrorhallApplication(Adw.Application):
         win.present()
         self._update_resolutions(win.get_surface())
 
+        settings = Gio.Settings.new("eu.nokun.MirrorHall")
+        if settings.get_boolean('first-run') == True:
+    	    if self.show_mutter_47_warning(win):
+                settings.set_boolean('first-run', False)
+
         self.inhibit(
             None,
             Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
             'A virtual display might be active.'
         )
+
+    def show_mutter_47_warning(self, win):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        box.set_vexpand(True)
+        box.add_css_class("p-20")
+        label = Gtk.Label()
+        label.set_markup(self.biggus_textus)
+        label.set_wrap(True)
+        box.append(label)
+        button = Gtk.Button.new()
+        button.set_label('I understand the risks')
+        button.connect('clicked', lambda w: dialog.close())
+        button.add_css_class('destructive-action')
+        box.append(button)
+
+        dialog = Adw.Dialog()
+        dialog.set_child(box)
+        dialog.present(win)
+        dialog.show()
 
     def on_about_action(self, widget, _):
         about = Adw.AboutWindow(transient_for=self.props.active_window,
@@ -317,7 +352,6 @@ class MirrorhallApplication(Adw.Application):
             "{}x{}".format(int(x*2/3),int(y*2/3)), # hardcoded lower-res scaled stream
             "{}x{}".format(int(x/2),int(y/2)) # hardcoded half-res stream
         ])
-
 
 # Application entry point
 def main(version):
