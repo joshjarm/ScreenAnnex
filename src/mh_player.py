@@ -5,8 +5,10 @@ GStreamer video player widget
 
 from gi.repository import Gst, Gtk, Adw, Gio
 import gi
+
 gi.require_version('Gst', '1.0')
 from .libpipeline import PipelineService
+from .mh_error_dialogs import MhErrorDialogs
 
 class GstMirrorWidget(Gtk.Box):
     def __init__(self, port_sink, parent_window, capture_input=False):
@@ -82,25 +84,8 @@ class GstMirrorWidget(Gtk.Box):
             pipeline.set_state(Gst.State.PLAYING)
         
         except Exception as e:
-            def _on_response(dialog, response_id):
-                if response_id == 'close':
-                    dialog.destroy()
-                elif response_id == 'reset':
-                    for key in self.gsettings.list_keys():
-                        print("Resetting key %s" % key)
-                        self.gsettings.reset(key)
-                    dialog.destroy()
-
-            dialog = Adw.MessageDialog.new(
-                self.parent_window,
-                "Your pipeline blew up. 💣", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
-            )
-            print("Error: %s" % e)
-            dialog.set_body_use_markup(True)
-            dialog.add_response("close", "Close")
-            dialog.add_response("reset", "_Reset Settings")
-            dialog.connect("response", _on_response)
-            dialog.show()
+            print("GstMirrorWidget: error creating pipeline: %s" % e)
+            MhErrorDialogs(self.parent_window).pipeline_error(e)
 
     def handle_input_event(self, gesture, a, b, c = None, d = None):
         print("GstMirrorWidget: input event: %s %s %s %s %s." % (gesture, a, b, c, d))

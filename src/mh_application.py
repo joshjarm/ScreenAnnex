@@ -9,22 +9,13 @@ gi.require_version('Adw', '1')
 from gi.repository import Gtk, Gdk, Gio, Adw, GLib
 from .mh_window import MirrorhallWindow
 from .mh_prefs_window import MhPreferencesWindow
+from .mh_error_dialogs import MhErrorDialogs
+from .mh_teleport_dialog import MhTeleportDialog
 from .libcast import MirrorNetworkService, MhNetworkDeviceData
 from .libmirror import MirrorService
 
 # Main application singleton
 class MirrorhallApplication(Adw.Application):
-    # Warn Mutter users about Mirror Hall crashing GNOME 47.x
-    biggus_textus = """
-<span size="large" weight="800">⚠️ Disclaimer</span>
-
-Mirror Hall uses a GNOME API which is still experimental, and has been found to crash some versions of GNOME including the latest 47.x.
-
-This is <a href="https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/4148">an upstream bug</a>, and we do not recommend using Mirror Hall in production contexts until a fix is found.
-
-This bug appeared later than GNOME 46, when this app was initially released. Apologies for the inconvenience.
-"""
-
     def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, debug):
         session_id = '-sess'+str(random.random() * 100000) if debug else ''# hack to allow launching many instances at the same time
         if debug:
@@ -58,33 +49,14 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
 
         settings = Gio.Settings.new("eu.nokun.MirrorHall")
         if settings.get_boolean('first-run') == True:
-    	    if self.show_mutter_47_warning(win):
-                settings.set_boolean('first-run', False)
+            MhErrorDialogs(win).mutter_47_warning()
+            # settings.set_boolean('first-run', False)
 
         self.inhibit(
             None,
             Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
             'A virtual display might be active.'
         )
-
-    def show_mutter_47_warning(self, win):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        box.set_vexpand(True)
-        box.add_css_class("p-20")
-        label = Gtk.Label()
-        label.set_markup(self.biggus_textus)
-        label.set_wrap(True)
-        box.append(label)
-        button = Gtk.Button.new()
-        button.set_label('I understand the risks')
-        button.connect('clicked', lambda w: dialog.close())
-        button.add_css_class('destructive-action')
-        box.append(button)
-
-        dialog = Adw.Dialog()
-        dialog.set_child(box)
-        dialog.present(win)
-        dialog.show()
 
     def on_about_action(self, widget, _):
         about = Adw.AboutWindow(transient_for=self.props.active_window,
@@ -106,53 +78,20 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
         print('app.set_max_res action activated')
 
     def on_connect_manually_action(self, widget, _):
-        dialog = Gtk.Dialog(title="Teleport", transient_for=self.props.active_window)
-        dialog.set_modal(True)
-        dialog.set_default_response(Gtk.ResponseType.OK)
-        dialog.set_resizable(False)
-        header_bar = Gtk.HeaderBar()
-        header_bar.set_show_title_buttons(False)
-
-
-        content_area = dialog.get_content_area()
-        container_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
-        container_box.set_margin_top(20)
-        container_box.set_margin_bottom(20)
-        container_box.set_margin_start(20)
-        container_box.set_margin_end(20)
-        label = Gtk.Label.new("Make sure the mirror is reachable (e.g. on UDP)")
-        container_box.append(label)
-        host_entry = Gtk.Entry()
-        host_entry.set_placeholder_text("IP address")
-        host_entry.set_hexpand(True)
-        port_entry = Gtk.Entry()
-        port_entry.set_placeholder_text("port")
-        port_entry.set_input_purpose(Gtk.InputPurpose.NUMBER)
-        port_entry.set_hexpand(False)
-        port_entry.set_max_width_chars(5)
-        entry_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
-        entry_box.add_css_class("linked")
-        entry_box.append(host_entry)
-        entry_box.append(port_entry)
-        container_box.append(entry_box)
-        content_area.append(container_box)
-
-
-
-        def handle_manual_connect(button):
-            host_entry.remove_css_class("error")
-            port_entry.remove_css_class("error")
+        def on_manual_connect(w):
+            dialog.host_entry.remove_css_class("error")
+            dialog.port_entry.remove_css_class("error")
 
             try:
-                port = int(port_entry.get_text())
+                port = int(dialog.port_entry.get_text())
             except:
-                port_entry.add_css_class("error")
+                dialog.port_entry.add_css_class("error")
                 return
 
             c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             c.settimeout(1)
             try:
-                host = host_entry.get_text()
+                host = dialog.host_entry.get_text()
                 # TODO: why does this not fail e.g. if host = ""?
                 ip = socket.gethostbyname(host)
                 c.connect((ip, port))
@@ -160,7 +99,7 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
                 # TODO: check if it's a mirrorhall device, negotiate, etc.
             except:
                 print("Can't connect to host")
-                host_entry.add_css_class("error")
+                dialog.host_entry.add_css_class("error")
                 return
 
             virtual_width = 1280
@@ -168,22 +107,19 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
             target_id = '%s:%d'%(host,port)
 
             device = MhNetworkDeviceData(target_id, host, port, [host], ['added manually'], 'screen-shared-symbolic', '??')
-            self.dbus_service.start_stream(device, virtual_width, virtual_height, False, self.props.active_window)
+            try:
+                self.dbus_service.start_stream(device, virtual_width, virtual_height, False)
+            except Exception as e:
+                MhErrorDialogs(self.props.active_window).stream_error(e)
+                return
+
             self.net_service.device_list[target_id] = device
             self.props.active_window._glib_update_device_list()
 
             print('Streaming on port %d'%port)
             dialog.close()
 
-        connect_button = Gtk.Button.new_with_label("Connect")
-        connect_button.add_css_class("suggested-action")
-        cancel_button = Gtk.Button.new_with_label("Cancel")
-        connect_button.connect("clicked", handle_manual_connect)
-        cancel_button.connect("clicked", lambda button: dialog.close())
-        header_bar.pack_start(cancel_button)
-        header_bar.pack_end(connect_button)
-
-        dialog.set_titlebar(header_bar)
+        dialog = MhTeleportDialog(self.props.active_window, on_manual_connect)
         dialog.show()
 
 
@@ -283,7 +219,12 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
                 endpoint_entry.add_css_class("error")
                 return
 
-            self.dbus_service.start_stream(None, width, height, False, self.props.active_window, endpoint)
+            try:
+                self.dbus_service.start_stream(None, width, height, False, endpoint)
+            except Exception as e:
+                MhErrorDialogs(self.props.active_window).stream_error(e)
+                return
+                
             # self.net_service.device_list[target_id] = device
             # self.props.active_window._glib_update_device_list()
 
@@ -367,17 +308,7 @@ def main(version):
         print("mirrorhall: network backend loaded.")
     except Exception as e:
         def on_activate(app):
-            dialog = Adw.MessageDialog.new(
-                None,
-                "Could not start backend", str(e)
-            )
-            print("Error: %s" % e)
-            dialog.set_body_use_markup(True)
-            dialog.connect("response", lambda dialog, response_id: sys.exit(1))
-            dialog.add_response("close", "Close")
-            app.add_window(dialog)
-            dialog.present()
-            dialog.show()
+            dialog = MhErrorDialogs(None).backend_error(e)
 
         app = Adw.Application.new('eu.nokun.MirrorHall', Gio.ApplicationFlags.FLAGS_NONE)
         app.connect('activate', on_activate)

@@ -34,8 +34,10 @@ mirrorhall_sources = [
   'mh_application.py',
   'mh_cli.py',
   'mh_device_item.py',
+  'mh_error_dialogs.py',
   'mh_player.py',
   'mh_prefs_window.py',
+  'mh_teleport_dialog.py',
   'mh_window.py',
 ]
 

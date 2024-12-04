@@ -21,8 +21,8 @@ class MirrorService:
         Gst.init(None)
         GLib.threads_init()
 
-    # Starts streaming on a pipeline
-    def start_pipeline(self, host, port, node_id, format_element, bitrate, parent_window=None):
+    # Starts playing a pipeline
+    def start_pipeline(self, host, port, node_id, format_element, bitrate):
         def on_message(bus, message):
             type = message.type
             if type == Gst.MessageType.EOS or type == Gst.MessageType.ERROR:
@@ -42,7 +42,7 @@ class MirrorService:
     # Starts a stream on the given device
     # dry: perform a dry run, do not start the stream
     # rtsp_endpoint: if set, start an RTSP server on the given port instead of a raw stream
-    def start_stream(self, device, virtual_width, virtual_height, dry = False, parent_window=None, rtsp_endpoint=None):
+    def start_stream(self, device, virtual_width, virtual_height, dry = False, rtsp_endpoint=None):
         def _on_pipewire_stream_added(connection, sender_name, object_path, interface_name, signal_name, parameters, user_data):
             # sender id -> sender_object.
             bitrate = self.gsettings.get_int("bitrate") if self.gsettings.get_int("bitrate") else 6500
@@ -56,7 +56,7 @@ class MirrorService:
                     else:
                         self.start_pipeline(host, port, node_id, format_element, bitrate)
                 except Exception as e:
-                    self.show_pipeline_error_dialog(e, parent_window)
+                    self.stream_error(e)
                     return
             else:
                 print("PipeWire stream added with node ID %s" % node_id)
@@ -70,7 +70,7 @@ class MirrorService:
         elif not device and not dry:
             raise Exception('No valid device has been provided')
         else:
-            host = device.ips[0] # TODO: handle multiple IPs
+            host = device.ips[0] # TODO: handle multiple IPs / interfaces
             port = device.port
         
         if self.get_session(host, port)[0]:
@@ -191,25 +191,3 @@ class MirrorService:
     def is_streaming(self, device):
         # TODO: handle multiple IPs
         return self.get_session(device.ips[0], device.port)[1] is not None
-
-
-    def show_pipeline_error_dialog(self, e, parent_window):
-        def _on_response(dialog, response_id):
-            if response_id == 'close':
-                dialog.destroy()
-            elif response_id == 'reset':
-                for key in self.gsettings.list_keys():
-                    print("Resetting key %s" % key)
-                    self.gsettings.reset(key)
-                dialog.destroy()
-
-        dialog = Adw.MessageDialog.new(
-            parent_window,
-            "⚠️ Could not start stream", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
-        )
-        print("Error: %s" % e)
-        dialog.set_body_use_markup(True)
-        dialog.add_response("close", "Close")
-        dialog.add_response("reset", "_Reset Settings")
-        dialog.connect("response", _on_response)
-        dialog.show()

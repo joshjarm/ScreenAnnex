@@ -3,6 +3,7 @@ The main Mirror Hall window
 '''
 
 import gi
+
 gi.require_version('GstVideo', '1.0')
 gi.require_version('Gst', '1.0')
 gi.require_version('Gtk', '4.0')
@@ -11,6 +12,7 @@ from .mh_device_item import MhDeviceItem
 from .libcast import MirrorNetworkService
 from .libmirror import MirrorService
 from .mh_player import GstMirrorWidget
+from .mh_error_dialogs import MhErrorDialogs
 
 @Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_window.ui')
 class MirrorhallWindow(Adw.ApplicationWindow):
@@ -156,6 +158,9 @@ class MirrorhallWindow(Adw.ApplicationWindow):
                 print("Error parsing resolution, using 720p fallback")
                 res = [1280, 720]
             print("Connecting to host {} ({}:{})".format(device.hostname, device.ips[0], device.port))
-            self.dbus_service.start_stream(device, res[0], res[1], False, self)
+            try:
+                self.dbus_service.start_stream(device, res[0], res[1], False)
+            except Exception as e:
+                MhErrorDialogs(self).stream_error(e)
         else:
             self.dbus_service.stop_stream(device.ips[0], device.port)
