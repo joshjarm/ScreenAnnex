@@ -35,3 +35,7 @@ at the expense of some performance and CPU load.
 ## License
 
 Mirror Hall is released under GNU GPL v3. See `COPYING` for more information.
+
+## Credits
+
+The current Mirror Hall icon was designed by Tobias Bernard.
