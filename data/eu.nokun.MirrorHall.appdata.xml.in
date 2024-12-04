@@ -6,12 +6,26 @@
   <developer_name translatable="no">Raffaele T.</developer_name>
   <url type="homepage">https://nokun.eu/mirrorhall</url>
   <url type="bugtracker">https://gitlab.gnome.org/r/mirrorhall/-/issues</url>
-  <summary>
-	Use Linux devices as virtual displays in a peer-to-peer fashion
-  </summary>
+  <summary>Use Linux devices as second screens</summary>
   <description>
-	<p>Mirror Hall turns any Linux device in a second display.</p>
+	  <p>
+      Mirror Hall is an experimental app that aims to turn any Linux device into a 
+      second monitor.
+    </p>
+	  <p>
+      It is designed on both desktop and mobile devices, and supports both 
+      hardware-accelerated and software-based encoding to stream video efficiently.
+    </p>
+	  <p>
+      Mirror Hall makes use of a new, experimental GNOME feature to create virtual 
+      monitors, and requires UDP traffic to be allowed by the network and firewall.
+      Support for other desktops will be added once a standardized API exists.
+    </p>
   </description>
+  <branding>
+    <color type="primary" scheme_preference="light">#e3ad84</color>
+    <color type="primary" scheme_preference="dark">#661d30</color>
+  </branding>
   <categories>
     <category>Network</category>
     <category>Utility</category>
@@ -56,6 +70,14 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.1.1" date="2024-12-04">
+      <description>
+        <p>
+          Better error handling, improved UX, warnings when using experimental 
+          APIs, and a new icon (thanks Tobias).
+        </p>
+      </description>
+    </release>
     <release version="0.1.0" date="2024-09-01">
       <description>
         <p>Initial testing release. Lots of bugs.</p>

@@ -63,7 +63,7 @@ class MirrorhallApplication(Adw.Application):
                                 application_name='Mirror Hall',
                                 application_icon='eu.nokun.MirrorHall',
                                 developer_name='Raffaele T. (nokun)',
-                                version='0.1.0',
+                                version='0.1.1',
                                 developers=['Raffaele T. (nokun)'],
                                 website='https://nokun.eu',
                                 copyright='© 2024 nokun.eu. Released under GNU GPL v3')
