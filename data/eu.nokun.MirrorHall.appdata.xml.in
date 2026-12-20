@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop">
+  <id>eu.nokun.MirrorHall</id>
+  <launchable type="desktop-id">eu.nokun.MirrorHall.desktop</launchable>
+  <name translatable="no">Mirror Hall</name>
+  <developer_name translatable="no">Raffaele T.</developer_name>
+  <url type="homepage">https://nokun.eu/mirrorhall</url>
+  <url type="bugtracker">https://gitlab.gnome.org/r/mirrorhall/-/issues</url>
+  <summary>Use Linux devices as second screens</summary>
+  <description>
+	  <p>
+      Mirror Hall is an experimental app that aims to turn any Linux device into a 
+      second monitor.
+    </p>
+	  <p>
+      It is designed on both desktop and mobile devices, and supports both 
+      hardware-accelerated and software-based encoding to stream video efficiently.
+    </p>
+	  <p>
+      Mirror Hall makes use of a new, experimental GNOME feature to create virtual 
+      monitors, and requires UDP traffic to be allowed by the network and firewall.
+      Support for other desktops will be added once a standardized API exists.
+    </p>
+  </description>
+  <branding>
+    <color type="primary" scheme_preference="light">#e3ad84</color>
+    <color type="primary" scheme_preference="dark">#661d30</color>
+  </branding>
+  <categories>
+    <category>Network</category>
+    <category>Utility</category>
+  </categories>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence-cartoon">none</content_attribute>
+    <content_attribute id="violence-fantasy">none</content_attribute>
+    <content_attribute id="violence-realistic">none</content_attribute>
+    <content_attribute id="violence-bloodshed">none</content_attribute>
+    <content_attribute id="violence-sexual">none</content_attribute>
+    <content_attribute id="violence-desecration">none</content_attribute>
+    <content_attribute id="violence-slavery">none</content_attribute>
+    <content_attribute id="violence-worship">none</content_attribute>
+    <content_attribute id="drugs-alcohol">none</content_attribute>
+    <content_attribute id="drugs-narcotics">none</content_attribute>
+    <content_attribute id="drugs-tobacco">none</content_attribute>
+    <content_attribute id="sex-nudity">none</content_attribute>
+    <content_attribute id="sex-themes">none</content_attribute>
+    <content_attribute id="sex-homosexuality">none</content_attribute>
+    <content_attribute id="sex-prostitution">none</content_attribute>
+    <content_attribute id="sex-adultery">none</content_attribute>
+    <content_attribute id="sex-appearance">none</content_attribute>
+    <content_attribute id="language-profanity">none</content_attribute>
+    <content_attribute id="language-humor">none</content_attribute>
+    <content_attribute id="language-discrimination">none</content_attribute>
+    <content_attribute id="social-chat">none</content_attribute>
+    <content_attribute id="social-info">none</content_attribute>
+    <content_attribute id="social-audio">none</content_attribute>
+    <content_attribute id="social-location">none</content_attribute>
+    <content_attribute id="social-contacts">none</content_attribute>
+    <content_attribute id="money-purchasing">none</content_attribute>
+    <content_attribute id="money-gambling">none</content_attribute>
+  </content_rating>
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </recommends>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <releases>
+    <release version="0.1.1" date="2024-12-04">
+      <description>
+        <p>
+          Better error handling, improved UX, warnings when using experimental 
+          APIs, and a new icon (thanks Tobias).
+        </p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2024-09-01">
+      <description>
+        <p>Initial testing release. Lots of bugs.</p>
+      </description>
+    </release>
+  </releases>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://gitlab.gnome.org/r/mirrorhall/-/raw/master/data/screenshots/stream.png</image>
+      <caption>Main view showing available devices</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://gitlab.gnome.org/r/mirrorhall/-/raw/master/data/screenshots/mirror.png</image>
+      <caption>Mirror view displaying another device's screen</caption>
+    </screenshot>
+  </screenshots>
+</component>

@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+    <requires lib="gtk" version="4.0" />
+    <template class="MhPreferencesWindow" parent="AdwPreferencesWindow">
+        <property name="default-width">550</property>
+        <property name="default-height">500</property>
+        <property name="title" translatable="true">Advanced Preferences</property>
+        
+        <child>
+            <object class="AdwPreferencesPage" id="prefs_streaming">
+                <property name="title" translatable="true">Streaming</property>
+                <property name="icon-name">video-joined-displays-symbolic</property>
+                <child>
+                    <object class="AdwPreferencesGroup">
+                        <property name="title" translatable="true">☢️ A Word of Warning ☢️</property>
+                        <property name="description" translatable="true">These settings are for expert users only. Overriding these fields without a reason can make this app unusable. Seriously.</property>
+                        <child>
+                            <object class="AdwSwitchRow" id="pref_enable">
+                                <property name="title" translatable="true"> I like to break things 💣</property>
+                                <property name="subtitle">Turn off to restore default preferences</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+
+                <child>
+                    <object class="AdwPreferencesGroup" id="prefs_group_transmission">
+                        <property name="title" translatable="true">Streaming</property>
+                        <property name="description" translatable="true">Things related to creating the virtual display and transmitting it to another device.</property>
+
+                        <child>
+                            <object class="AdwSwitchRow" id="pref_force_software_encode">
+                                <property name="title" translatable="true">Disable Hardware Encoder</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwComboRow" id="pref_codec">
+                                <property name="title" translatable="true">Codec</property>
+                                <property name="model">
+                                    <object class="GtkStringList">
+                                        <items>
+                                            <item translatable="yes">H.264</item>
+                                            <item translatable="yes">meow</item>
+                                            <item translatable="yes">woof</item>
+                                        </items>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+
+                        <child>
+                            <object class="AdwComboRow" id="pref_x264_preset">
+                                <property name="title" translatable="true">Encoder Preset</property>
+                                <property name="model">
+                                    <object class="GtkStringList">
+                                        <items>
+                                            <item translatable="yes">faster</item>
+                                            <item translatable="yes">medium</item>
+                                            <item translatable="yes">fast</item>
+                                            <item translatable="yes">veryfast</item>
+                                            <item translatable="yes">superfast</item>
+                                            <item translatable="yes">ultrafast</item>
+                                        </items>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+
+                        <child>
+                            <object class="AdwSwitchRow" id="pref_x264_zerolatency">
+                                <property name="title" translatable="true">X264 zerolatency encoder</property>
+                            </object>
+                        </child>
+
+                        <child>
+                            <object class="AdwSpinRow" id="pref_bitrate">
+                                <property name="title" translatable="true">Bitrate</property>
+                                <property name="adjustment">
+                                    <object class="GtkAdjustment">
+                                        <property name="lower">1000</property>
+                                        <property name="upper">30000</property>
+                                        <property name="value">6500</property>
+                                        <property name="page-increment">1000</property>
+                                        <property name="step-increment">100</property>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSpinRow" id="pref_sink_port">
+                                <property name="title" translatable="true">Sink Port (0 = random)</property>
+                                <property name="adjustment">
+                                    <object class="GtkAdjustment">
+                                        <property name="lower">0</property>
+                                        <property name="upper">65535</property>
+                                        <property name="value">0</property>
+                                        <property name="page-increment">10</property>
+                                        <property name="step-increment">1</property>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSpinRow" id="pref_framerate">
+                                <property name="title" translatable="true">Framerate</property>
+                                <property name="adjustment">
+                                    <object class="GtkAdjustment">
+                                        <property name="lower">0</property>
+                                        <property name="upper">60</property>
+                                        <property name="value">30</property>
+                                        <property name="page-increment">10</property>
+                                        <property name="step-increment">1</property>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwComboRow" id="pref_container_format">
+                                <property name="title" translatable="true">Container Format</property>
+                                <property name="model">
+                                    <object class="GtkStringList">
+                                        <items>
+                                            <item translatable="yes">None</item>
+                                        </items>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+
+                        <child>
+                            <object class="AdwComboRow" id="pref_desktop_type">
+                                <property name="title" translatable="true">Desktop Type</property>
+                                <property name="model">
+                                    <object class="GtkStringList">
+                                        <items>
+                                            <item translatable="yes">mutter (auto)</item>
+                                        </items>
+                                    </object>
+                                </property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwEntryRow" id="pref_force_encode_pipeline">
+                                <property name="title" translatable="true">GStreamer encoder pipeline</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+            </object>
+        </child>
+        <child>
+            <object class="AdwPreferencesPage" id="prefs_playback">
+                <property name="title" translatable="true">Playback</property>
+                <property name="icon-name">media-playback-start-symbolic</property>
+                <child>
+                    <object class="AdwPreferencesGroup" id="prefs_group_playback">
+                        <property name="title" translatable="true">Playback</property>
+                        <property name="description" translatable="true">Everything concerning Mirror Mode, aka receiving from another device.</property>
+
+                        <child>
+                            <object class="AdwSwitchRow" id="pref_force_software_decode">
+                                <property name="title" translatable="true">Disable Hardware Decoder</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSwitchRow" id="pref_use_clappersink">
+                                <property name="title" translatable="true">Prefer clappersink over gtk4paintablesink</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwSwitchRow" id="pref_capture_input">
+                                <property name="title" translatable="true">Try to capture input (buggy!)</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="AdwEntryRow" id="pref_force_decode_pipeline">
+                                <property name="title" translatable="true">GStreamer decoder pipeline</property>
+                            </object>
+                        </child>
+                    </object>
+                </child>
+                <child>
+                    <object class="AdwPreferencesGroup" id="prefs_group_playback_empty">
+                        <property name="title" translatable="true">Advanced preferences are disabled</property>
+                        <property name="visible">false</property>
+                        <property name="description" translatable="true">Make sure to tick the ☢️ switch beforehand</property>
+                    </object>
+                </child>
+            </object>
+        </child>
+    </template>
+</interface>

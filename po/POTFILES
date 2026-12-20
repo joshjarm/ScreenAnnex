@@ -1,0 +1,8 @@
+data/eu.nokun.MirrorHall.desktop.in
+data/eu.nokun.MirrorHall.appdata.xml.in
+data/eu.nokun.MirrorHall.gschema.xml
+src/mh_application.py
+src/mh_prefs_window.py
+src/mh_prefs_window.ui
+src/mh_window.py
+src/mh_window.ui
