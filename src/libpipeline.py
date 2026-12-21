@@ -1,211 +1,149 @@
-'''
-Generates hardware-specific GStreamer video pipelines for optimized streaming
-'''
+"""GStreamer pipelines shared by the GUI and CLI."""
+
+from fractions import Fraction
 
 import gi
 gi.require_version('Gst', '1.0')
-from gi.repository import Gst, GLib, Gio, GObject
+from gi.repository import Gio, GLib, Gst
+
+
+RAW_QUEUE = 'queue max-size-buffers=2 max-size-time=0 max-size-bytes=0 leaky=downstream'
+DECODERS = ('nvh264dec', 'vah264dec', 'vaapih264dec', 'v4l2h264dec',
+            'omxh264dec', 'nvv4l2decoder')
+SOFTWARE_DECODERS = ('avdec_h264', 'openh264dec')
+
+
+def capture_source(node, fd, serial, width, height, millihz):
+    rate = Fraction(millihz, 1000)
+    fps = f'{rate.numerator}/{rate.denominator}'
+    target = f'target-object={int(serial)}' if serial else f'path={int(node)}'
+    # KWin advertises the output's current maximum. Let a lower mode
+    # negotiate so the UI can explain it, without inventing extra frames.
+    if fd is not None:
+        # KWin normally allocates three buffers. The encoder can pin enough
+        # of those to stall the compositor between successive frames.
+        target += f' fd={int(fd)} min-buffers=4'
+        fps = f'(fraction)[0/1,{fps}]'
+    return (f'pipewiresrc name=capture {target} ! video/x-raw,width={width},'
+            f'height={height},max-framerate={fps} ! identity name=captured')
+
+
+def recommended_bitrate(width, height, millihz):
+    return min(300000, max(6500, round(width * height * millihz / 6_000_000)))
+
+
+def encoder_options(kbps, fps, preset, zerolatency):
+    # Bound bursts to roughly two frames and give a receiver waiting after
+    # packet loss another independent picture every quarter-second of motion.
+    vbv = max(1, round(2 * kbps / fps))
+    gop = max(1, round(fps / 4))
+    return {
+        'nvh264enc': (f'preset=p2 tune=ultra-low-latency zerolatency=true '
+                      f'bframes=0 bitrate={kbps} rc-mode=cbr vbv-buffer-size={vbv} gop-size={gop}'),
+        'vah264enc': f'bitrate={kbps} key-int-max={gop} b-frames=0',
+        'vaapih264enc': f'bitrate={kbps} keyframe-period={gop}',
+        'v4l2h264enc': '',
+        'x264enc': (f'bitrate={kbps} speed-preset={preset} key-int-max={gop} '
+                    'bframes=0 byte-stream=true' + (' tune=zerolatency' if zerolatency else '')),
+        'openh264enc': f'complexity=low bitrate={kbps * 1000} gop-size={gop}',
+    }
 
 
 class PipelineService:
-    # Hardware compatible with the available sources, sorted by preference
-    known_decoders = [
-        {   # Generic libav - software-based but pretty fast and reliable
-            'name': 'avdec_h264',
-            'args': '',
-            'h264parse': False,
-            'software': True,
-        },
-        {   # Intel / AMD using VAAPI - new plugin
-            'name': 'vaapih264dec',
-            'args': '',
-            'h264parse': False,
-            'software': False,
-        },
-        {   # Intel / AMD using VAAPI - bad plugin
-            'name': 'vah264dec',
-            'args': '',
-            'h264parse': True,
-            'software': False,
-        },
-        {   # Qualcomm / Venus
-            'name': 'v4l2h264dec',
-            'args': '',
-            'h264parse': True, # TODO: check this
-            'software': False,
-        },
-        {   # NVidia devices
-            'name': 'omxh264dec',
-            'args': '',
-            'h264parse': False, # TODO: check this
-            'software': False,
-        },
-        {   # Other weird NVidia devices
-            'name': 'nvv4l2decoder',
-            'args': '',
-            'h264parse': False, # TODO: check this
-            'software': False,
-        },
-        {   # OpenH264 - software-based - looks very bad
-            'name': 'openh264dec',
-            'args': '',
-            'h264parse': True,
-            'software': True,
-        },
-    ]
-    gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
-    
-    def __init__(self) -> None:
+    def __init__(self):
         Gst.init(None)
-        GLib.threads_init()
+        self.gsettings = Gio.Settings.new('eu.nokun.MirrorHall')
 
-    # Returns a GStreamer sink pipeline description for the given port
-    def create_sink_pipeline_description(self, port) -> str:
-        # TODO: fallback pipeline using switchbin?
-        source, options, caps = self.find_source(port)
-        return '%s %s ! %s ! queue ! %s' % (source, options, caps, self.find_decoder())
-            
-
-    # Builds a GStreamer sink pipeline object on a given port
-    def create_sink_pipeline(self, port):
-        pipeline_desc = self.create_sink_pipeline_description(port)
-
-        if self.gsettings.get_string('force-decode-pipeline') != '':
-            print("Forcing decode pipeline:\t%s" % self.gsettings.get_string('force-decode-pipeline'))
-            print("instead of generated pipeline:\t%s" % pipeline_desc)
-            pipeline_desc = self.gsettings.get_string('force-decode-pipeline')
-
-
-        print("Sink pipeline: " + pipeline_desc)
-        return Gst.parse_bin_from_description(pipeline_desc, True)
-
-    # Picks the best available source for the incoming stream
-    def find_source(self, port):
-        # GStreamer sources supporting this stream, sorted by preference
-        # [ source, options, caps/decoder ]
-        known_sources = [
-            # mirrorhall-h264-udp
-            (
-                'udpsrc',
-                'port=%d' % port, 
-                'application/x-rtp, clock-rate=90000, media=video, encoding-name=H264, payload=96, stream-format=byte-stream ! queue ! rtph264depay'
-            ),
-            # TODO: RTSP support (requires server port knowledge)
-            # (
-            #     'rtspsrc', 
-            #     'location="rtsp://localhost:%d/live" latency=0 buffer-mode=auto'%(port),
-            #     'parsebin ! queue ! decodebin '
-            # ),
-        ]
-        for source, options, caps in known_sources:
-            if Gst.ElementFactory.find(source):
-                return (source, options, caps)
-        
-        raise Exception('No compatible source has been found. Is GStreamer fully installed?')
-
-    # Picks the best available decoder
     def find_decoder(self):
-        if self.gsettings.get_string('force-decode-pipeline'):
-            print("Forcing decode pipeline: %s" % self.gsettings.get_string('force-decode-pipeline'))
-            return self.gsettings.get_string('force-decode-pipeline')
+        candidates = SOFTWARE_DECODERS
+        if not self.gsettings.get_boolean('force-decode-software'):
+            candidates = DECODERS + candidates
+        for decoder in candidates:
+            if Gst.ElementFactory.find(decoder):
+                return decoder
+        raise RuntimeError('No H.264 decoder available. Check the GStreamer codecs.')
 
-        for decoder in self.known_decoders:
-            if Gst.ElementFactory.find(decoder['name']):
-                if self.gsettings.get_boolean('force-encode-software') and not decoder['software']:
-                    print("Skipping decoder %s because software-based decoding is forced" % decoder['name'])
-                print("Best decoder: %s %s" % (decoder['name'], decoder['args']))
-                parser = 'h264parse ! ' if decoder['h264parse'] else ''
-                return ('%s%s %s  ! queue ! videoconvert' % (parser, decoder['name'], decoder['args']))
-        
-        raise Exception("No suitable decoder installed. Some additional GStreamer plug-in might be needed")
-
-    # Picks an available video sink for the GTK 4 window
     def find_sink(self):
-        use_clapper = self.gsettings.get_boolean('use-clappersink')
         sinks = ['gtk4paintablesink', 'clappersink']
-        if use_clapper:
+        if self.gsettings.get_boolean('use-clappersink'):
             sinks.reverse()
-        
         for sink in sinks:
             if Gst.ElementFactory.find(sink):
-                print("Using sink: %s" % sink)
                 return sink
-        
-        raise Exception("No suitable video sink found. Please install one of the following:\n%s" % sinks)
+        raise RuntimeError('Install the GStreamer GTK4 video sink.')
 
+    def create_sink_pipeline_description(self, port):
+        override = self.gsettings.get_string('force-decode-pipeline')
+        if override:
+            return override
+        # Dropping fragments can lose a whole group of pictures. Limit the
+        # raw frame queues instead and keep the reorder window short.
+        return (f'udpsrc name=receiver port={int(port)} buffer-size=2097152 ! '
+                'application/x-rtp,clock-rate=90000,media=video,encoding-name=H264,payload=96 ! '
+                'rtpjitterbuffer name=jitter latency=8 drop-on-latency=false do-lost=true ! '
+                'rtph264depay wait-for-keyframe=true ! video/x-h264,alignment=au ! '
+                f'h264parse ! {self.find_decoder()} ! identity name=decoded ! '
+                f'{RAW_QUEUE} ! videoconvert')
 
-    def create_sender_pipeline_description(self, node_id, format_element, host, port, encoder, options):
-        # sink for mirrorhall-h264-udp streams
-        stream_sink = 'udpsink host=%s port=%d'%(host, port)
-            
-        return 'pipewiresrc path=%u ! %s videoconvert ! queue ! %s %s ! video/x-h264, stream-format=byte-stream ! queue ! rtph264pay ! %s'%(
-                node_id, format_element, encoder, options, stream_sink)
+    def create_sink_pipeline(self, port):
+        description = self.create_sink_pipeline_description(port)
+        print('Receiver:', description)
+        return Gst.parse_bin_from_description(description, True)
 
-
-    # Creates a GStreamer sender pipeline for the given PipeWire object, host, and port
-    def create_sender_pipeline(self, node_id, format_element, host, port):
-        bitrate = self.gsettings.get_int('bitrate')
-        x264_preset = self.gsettings.get_string('x264-preset')
-        x264_tune = 'tune=zerolatency' if self.gsettings.get_boolean('x264-zerolatency') else ''
-
-        # should be sorted by preference
-        encoders = [
-            # TODO: spicy encoder -> ["x264enc", "%s bitrate=%d speed-preset=%s byte-stream=true"%(x264_tune, bitrate,x264_preset)],
-            ["vah264enc", "target-usage=7 bitrate=%d"%bitrate],
-            ["vaapih264enc", "bitrate=%d"%bitrate],
-            ["avenc_h264_omx","bitrate=%d"%bitrate],
-            ["v4l2h264enc",""],
-            ["openh264enc","complexity=low bitrate=%d"%bitrate],
-        ]
-
-
-        if self.gsettings.get_string("force-encode-pipeline") != "":
-            print("Forcing pipeline: %s"%self.gsettings.get_string("force-encode-pipeline"))
-            return Gst.parse_launch(self.gsettings.get_string("force-encode-pipeline"))
-
-        if self.gsettings.get_boolean("force-encode-software"):
-            print("Forcing software encoder. This might be slow.")
-            encoders = [
-                ["openh264enc","bitrate=%d"%bitrate],
-            ]
-
-        for (encoder, options) in encoders:
-            try:
-                if Gst.ElementFactory.find(encoder) is None:
-                    raise Exception("Encoder not found")
-
-                pipeline_desc = self.create_sender_pipeline_description(node_id, format_element, host, port, encoder, options)
-                l = Gst.parse_launch(pipeline_desc)
-                if l:
-                    print("Stream pipeline: %s"%pipeline_desc)
-                    return l
-            except Exception:
+    def create_sender_pipeline(self, source, host, port, width, height, millihz):
+        settings = self.gsettings
+        override = settings.get_string('force-encode-pipeline')
+        if override:
+            return Gst.parse_launch(override)
+        bitrate = settings.get_int('bitrate') or recommended_bitrate(width, height, millihz)
+        options = encoder_options(bitrate, round(millihz / 1000),
+                                  settings.get_string('x264-preset'),
+                                  settings.get_boolean('x264-zerolatency'))
+        for encoder, args in options.items():
+            if (settings.get_boolean('force-encode-software')
+                    and encoder not in ('x264enc', 'openh264enc')):
                 continue
+            if not Gst.ElementFactory.find(encoder):
+                continue
+            # Constrain chroma for compatibility with hardware decoders.
+            raw = 'I420' if encoder in ('x264enc', 'openh264enc') else 'NV12'
+            # KWin can supply 0/1 for both rates. NVENC then budgets bits
+            # for 30 FPS even on 144 Hz outputs. Set the encoder's ceiling
+            # after the capture counter, preserving timestamps and idle gaps.
+            rate_hint = ''
+            if encoder == 'nvh264enc':
+                rate_hint = f'capssetter caps="video/x-raw,max-framerate=(fraction){millihz}/1000" ! '
+            description = (f'{source} ! {RAW_QUEUE} ! videoconvert n-threads=4 ! '
+                           f'video/x-raw,format={raw} ! {rate_hint}{encoder} name=encoder {args} ! '
+                           'h264parse ! video/x-h264,stream-format=byte-stream,alignment=au ! '
+                           'identity name=encoded ! rtph264pay pt=96 config-interval=-1 mtu=1200 ! '
+                           'udpsink name=destination buffer-size=524288 sync=false async=false')
+            try:
+                pipeline = Gst.parse_launch(description)
+            except GLib.Error as exc:
+                print(f'Cannot construct {encoder}: {exc}')
+                continue
+            sink = pipeline.get_by_name('destination')
+            sink.set_property('host', host)
+            sink.set_property('port', port)
+            print(f'Sender: {encoder}, {bitrate} kbit/s, {width}×{height}, '
+                  f'target {millihz / 1000:g} FPS')
+            return pipeline
+        raise RuntimeError('No compatible H.264 encoder. Check GStreamer and the graphics driver.')
 
-        raise Exception("No suitable encoder found")
-    
-    def start_rtsp_server(self, node_id, endpoint = 'mirror', bitrate = 6500):
+    def start_rtsp_server(self, source, endpoint):
         try:
             gi.require_version('GstRtspServer', '1.0')
             from gi.repository import GstRtspServer
-
-            class RtspFactory(GstRtspServer.RTSPMediaFactory):
-                def __init__(self, node_id):
-                    GstRtspServer.RTSPMediaFactory.__init__(self)
-                    self.node_id = node_id
-
-                def do_create_element(self, url):
-                    s_src = "pipewiresrc path=%s ! video/x-raw,rate=30,width=1280,height=720 ! videoconvert "%(self.node_id)
-                    s_openh264 = "openh264enc complexity=low bitrate=%d"%(bitrate)
-                    pipeline_str = "( {s_src} ! queue ! {s_openh264} ! queue ! rtph264pay name=pay0 pt=96 )".format(**locals())
-                    print(pipeline_str)
-                    return Gst.parse_launch(pipeline_str)
-        except:
-            raise Exception("gst-rtsp-server is not installed")
-        
-        self.server = GstRtspServer.RTSPServer()
-        f = RtspFactory(node_id)
-        f.set_shared(True)
-        m = self.server.get_mount_points()
-        m.add_factory("/"+endpoint, f)
-        self.server.attach(None)
+        except (ValueError, ImportError) as exc:
+            raise RuntimeError('RTSP requires gst-rtsp-server.') from exc
+        server = GstRtspServer.RTSPServer()
+        factory = GstRtspServer.RTSPMediaFactory()
+        factory.set_launch(f'( {source} ! videoconvert ! openh264enc bitrate=6500000 ! '
+                           'rtph264pay name=pay0 pt=96 )')
+        factory.set_shared(True)
+        server.get_mount_points().add_factory('/' + endpoint, factory)
+        handle = server.attach(None)
+        if not handle:
+            raise RuntimeError('Cannot start RTSP on port 8554.')
+        return server, handle

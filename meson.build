@@ -1,5 +1,5 @@
 project('mirrorhall',
-          version: '0.1.1',
+          version: '0.2.0-alpha.2',
     meson_version: '>= 0.62.0',
   default_options: [ 'warning_level=2', 'werror=false', ],
 )

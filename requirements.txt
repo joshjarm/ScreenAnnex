@@ -1,8 +1,2 @@
-packaging
-tomli
-meson-python
-poetry-core
-async-timeout
-ifaddr
-zeroconf
-netifaces
+ifaddr==0.2.0
+zeroconf==0.108.0

@@ -4,8 +4,8 @@
   <requires lib="Adw" version="1.0"/>
   <template class="MirrorhallWindow" parent="AdwApplicationWindow">
     <property name="title">Mirror Hall</property>
-    <property name="default-width">500</property>
-    <property name="default-height">450</property>
+    <property name="default-width">600</property>
+    <property name="default-height">510</property>
     <child>
       <object class="GtkBox" id="outer_box">
         <style>
@@ -16,7 +16,7 @@
           <object class="GtkHeaderBar" id="header_bar">
             <child type="start">
               <object class="GtkToggleButton" id="switch_role">
-                <property name="label">Turn Into Mirror</property>
+                <property name="label">Use as Display</property>
                 <property name="vexpand">false</property>
                 <property name="hexpand">false</property>
                 <style>
@@ -63,7 +63,7 @@
                     <property name="spacing">10</property>
                     <child>
                       <object class="GtkLabel" id="label">
-                        <property name="label">Welcome back</property>
+                        <property name="label">Extend Your Desktop</property>
                         <style>
                           <class name="title-1"/>
                         </style>
@@ -71,7 +71,9 @@
                     </child>
                     <child>
                       <object class="GtkLabel" id="sublabel">
-                        <property name="label">If you're lucky, nearby mirrors will appear.</property>
+                        <property name="wrap">true</property>
+                        <property name="justify">center</property>
+                        <property name="label">Choose a nearby display. Video is unencrypted. Use a trusted LAN.</property>
                         <property name="vexpand">false</property>
                         <style>
                         </style>
@@ -159,7 +161,7 @@
                         </child>
                         <child>
                           <object class="GtkLabel" id="server_ip_list">
-                            <property name="use-markup">true</property>
+                            <property name="wrap">true</property>
                             <property name="label">Available as &lt;b&gt;[null]&lt;/b&gt;</property>
                             <style>
                               <class name="server-ip-list"/>
@@ -186,15 +188,20 @@
       <item>
         <attribute name="label" translatable="yes">_Enable RTSP server</attribute>
         <attribute name="action">app.connect-rtsp</attribute>
+        <attribute name="hidden-when">action-disabled</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">Disconnect All Displays</attribute>
+        <attribute name="action">app.disconnect</attribute>
       </item>
     </section>
     <section>
       <item>
         <attribute name="label" translatable="yes">_Display Settings</attribute>
-        <attribute name="action">app.open-gnome-settings</attribute>
+        <attribute name="action">app.open-display-settings</attribute>
       </item>
       <item>
-        <attribute name="label" translatable="yes">Advanced _Settings</attribute>
+        <attribute name="label" translatable="yes">_Settings</attribute>
         <attribute name="action">app.preferences</attribute>
       </item>
     </section>

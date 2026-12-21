@@ -4,22 +4,22 @@
   <launchable type="desktop-id">eu.nokun.MirrorHall.desktop</launchable>
   <name translatable="no">Mirror Hall</name>
   <developer_name translatable="no">Raffaele T.</developer_name>
-  <url type="homepage">https://nokun.eu/mirrorhall</url>
-  <url type="bugtracker">https://gitlab.gnome.org/r/mirrorhall/-/issues</url>
+  <url type="homepage">https://github.com/joshjarm/mirrorhall</url>
+  <url type="bugtracker">https://github.com/joshjarm/mirrorhall/issues</url>
   <summary>Use Linux devices as second screens</summary>
   <description>
-	  <p>
-      Mirror Hall is an experimental app that aims to turn any Linux device into a 
-      second monitor.
+    <p>
+      Extend your Plasma Wayland desktop onto another Linux computer. Drag
+      windows across screens and use your usual mouse and keyboard.
     </p>
-	  <p>
-      It is designed on both desktop and mobile devices, and supports both 
-      hardware-accelerated and software-based encoding to stream video efficiently.
+    <p>
+      Mirror Hall requests a virtual monitor through the desktop portal
+      on Plasma and uses Mutter on GNOME. The optional Plasma helper sets
+      the virtual monitor resolution and refresh rate.
     </p>
-	  <p>
-      Mirror Hall makes use of a new, experimental GNOME feature to create virtual 
-      monitors, and requires UDP traffic to be allowed by the network and firewall.
-      Support for other desktops will be added once a standardized API exists.
+    <p>
+      This experimental version streams unencrypted video over UDP.
+      Use it only on a trusted local network.
     </p>
   </description>
   <branding>
@@ -70,6 +70,12 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.2.0-alpha.2" date="2026-12-20" type="development">
+      <description>
+        <p>Plasma virtual displays, improved handling of variable capture rates,
+        faster recovery after packet loss and live video statistics.</p>
+      </description>
+    </release>
     <release version="0.1.1" date="2024-12-04">
       <description>
         <p>

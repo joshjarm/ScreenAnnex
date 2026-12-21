@@ -30,6 +30,7 @@ mirrorhall_sources = [
   '__init__.py',
   'libcast.py',
   'libmirror.py',
+  'libportal.py',
   'libpipeline.py',
   'mh_application.py',
   'mh_cli.py',

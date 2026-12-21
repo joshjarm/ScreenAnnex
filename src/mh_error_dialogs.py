@@ -21,50 +21,13 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
     def __init__(self, parent_window):
         self.parent_window = parent_window
 
-    # Construct a stream error
-    def stream_error(self, e):
-        def _on_response(dialog, response_id):
-            if response_id == 'close':
-                dialog.destroy()
-            elif response_id == 'reset':
-                for key in self.gsettings.list_keys():
-                    print("Resetting key %s" % key)
-                    self.gsettings.reset(key)
-                dialog.destroy()
-
-        dialog = Adw.MessageDialog.new(
-            self.parent_window,
-            "⚠️ Cannot Start Stream", 
-            "There's been an issue: \n\n<tt>%s</tt>\n\nMake sure your system is using newer GStreamer and GNOME versions (41+)."%e
-        )
-        dialog.set_body_use_markup(True)
+    def stream_error(self, error):
+        dialog = Adw.MessageDialog.new(self.parent_window, "Cannot start stream", str(error))
         dialog.add_response("close", "Close")
-        dialog.add_response("reset", "_Reset Settings")
-        dialog.connect("response", _on_response)
-        dialog.show()
+        dialog.present()
 
-
-    # Occurs for in-pipeline errors (e.g. missing decoders)
-    def pipeline_error(self, e):
-        def _on_response(dialog, response_id):
-            if response_id == 'close':
-                dialog.destroy()
-            elif response_id == 'reset':
-                for key in self.gsettings.list_keys():
-                    print("Resetting key %s" % key)
-                    self.gsettings.reset(key)
-                dialog.destroy()
-
-        dialog = Adw.MessageDialog.new(
-            self.parent_window,
-            "Your pipeline blew up. 💣", "There's been an issue: \n\n<tt>%s</tt>\n\n Please check the console for a more meaningful log."%e
-        )
-        dialog.set_body_use_markup(True)
-        dialog.add_response("close", "Close")
-        dialog.add_response("reset", "_Reset Settings")
-        dialog.connect("response", _on_response)
-        dialog.show()
-
+    def pipeline_error(self, error):
+        self.stream_error(error)
 
     # Warn Mutter users about Mirror Hall crashing GNOME 47.x
     def mutter_47_warning(self):
@@ -84,17 +47,4 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
         dialog = Adw.Dialog()
         dialog.set_child(box)
         dialog.present(self.parent_window)
-        dialog.show()
-
-    # Generic fatal error dialog - currently stateful (exits the app)
-    def backend_error(self, e):
-        dialog = Adw.MessageDialog.new(
-            None,
-            "Could not start backend", str(e)
-        )
-        dialog.set_body_use_markup(True)
-        dialog.connect("response", lambda dialog, response_id: sys.exit(1))
-        dialog.add_response("close", "Close")
-        app.add_window(dialog)
-        dialog.present()
         dialog.show()

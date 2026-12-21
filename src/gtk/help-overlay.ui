@@ -29,8 +29,14 @@
             </child>
             <child>
               <object class="GtkShortcutsShortcut">
-                <property name="title" translatable="yes" context="shortcut window">Enable RTSP Server</property>
-                <property name="action-name">app.connect-rtsp</property>
+                <property name="title" translatable="yes" context="shortcut window">Disconnect All Displays</property>
+                <property name="action-name">app.disconnect</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkShortcutsShortcut">
+                <property name="title" translatable="yes" context="shortcut window">Toggle Receiver Fullscreen</property>
+                <property name="accelerator">F11</property>
               </object>
             </child>
             <child>

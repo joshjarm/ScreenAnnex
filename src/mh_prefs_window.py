@@ -1,5 +1,5 @@
 import gi
-from gi.repository import Adw, Gtk, Gio
+from gi.repository import Adw, Gtk, Gio, GObject
 
 gi.require_version("Adw", "1")
 
@@ -26,26 +26,16 @@ class MhPreferencesWindow(Adw.PreferencesWindow):
     pref_x264_zerolatency = Gtk.Template.Child()
     pref_bitrate = Gtk.Template.Child()
     pref_use_clappersink = Gtk.Template.Child()
-    pref_capture_input = Gtk.Template.Child()
 
     # Combo rows
     pref_x264_preset = Gtk.Template.Child()
-    pref_codec = Gtk.Template.Child()
-    pref_container_format = Gtk.Template.Child()
     pref_desktop_type = Gtk.Template.Child()
 
-
-    pref_entries = []
-    pref_switches = []
-    pref_spins = []
-    pref_combos = []
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
-        self.connect('realize', self.on_realize)
 
-    def on_realize(self, widget):
         self.pref_entries = [
             ('force-encode-pipeline', self.pref_force_encode_pipeline),
             ('force-decode-pipeline', self.pref_force_decode_pipeline),
@@ -56,7 +46,6 @@ class MhPreferencesWindow(Adw.PreferencesWindow):
             ('force-decode-software', self.pref_force_software_decode),
             ('x264-zerolatency', self.pref_x264_zerolatency),
             ('use-clappersink', self.pref_use_clappersink),
-            ('capture-input', self.pref_capture_input),
         ]
 
         self.pref_spins = [
@@ -66,10 +55,8 @@ class MhPreferencesWindow(Adw.PreferencesWindow):
         ]
 
         self.pref_combos = [
-            ('x264-preset', self.pref_x264_preset),
-            ('codec', self.pref_codec),
-            ('container-format', self.pref_container_format),
-            ('desktop-type', self.pref_desktop_type),
+            ('x264-preset', self.pref_x264_preset, ['faster', 'medium', 'fast', 'veryfast', 'superfast', 'ultrafast']),
+            ('de-type', self.pref_desktop_type, ['auto', 'mutter', 'portal']),
         ]
 
         for key, widget in self.pref_entries:
@@ -79,18 +66,14 @@ class MhPreferencesWindow(Adw.PreferencesWindow):
         for key, widget in self.pref_spins:
             self.gsettings.bind(key, widget, 'value', Gio.SettingsBindFlags.DEFAULT)
 
-        self.pref_enable.connect('notify::active', self.toggle_scary_prefs)
-        self.toggle_scary_prefs(None, None)
+        for key, combo, choices in self.pref_combos:
+            combo.set_selected(choices.index(self.gsettings.get_string(key)))
+            combo.connect('notify::selected', self._selection_changed, key, choices)
 
+        for group in (self.prefs_group_transmission, self.prefs_group_playback):
+            self.pref_enable.bind_property('active', group, 'visible', GObject.BindingFlags.SYNC_CREATE)
+        self.pref_enable.bind_property('active', self.prefs_group_playback_empty, 'visible',
+                                       GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN)
 
-    def toggle_scary_prefs(self, w, p):
-        danger_zone = self.gsettings.get_boolean('enable-advanced-preferences')
-
-        self.prefs_group_transmission.set_visible(danger_zone)
-        self.prefs_group_playback.set_visible(danger_zone)
-        self.prefs_group_playback_empty.set_visible(not danger_zone)
-
-        if not danger_zone:
-            print('Resetting advanced settings to default')
-            for key, widget in self.pref_entries + self.pref_switches + self.pref_spins + self.pref_combos:
-                self.gsettings.reset(key)
+    def _selection_changed(self, combo, prop, key, choices):
+        self.gsettings.set_string(key, choices[combo.get_selected()])

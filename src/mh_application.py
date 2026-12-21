@@ -1,23 +1,23 @@
 '''
 Entry point of the Mirror Hall application
 '''
-import sys, subprocess, socket, gi, random, os
+import sys, subprocess, socket, gi, random, os, shutil
 
 gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
-from gi.repository import Gtk, Gdk, Gio, Adw, GLib
+from gi.repository import Gtk, Gio, Adw
 from .mh_window import MirrorhallWindow
 from .mh_prefs_window import MhPreferencesWindow
 from .mh_error_dialogs import MhErrorDialogs
 from .mh_teleport_dialog import MhTeleportDialog
-from .libcast import MirrorNetworkService, MhNetworkDeviceData
+from .libcast import CODEC, MirrorNetworkService, MhNetworkDeviceData, monitor_mode
 from .libmirror import MirrorService
 
 # Main application singleton
 class MirrorhallApplication(Adw.Application):
     def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, debug):
-        session_id = '-sess'+str(random.random() * 100000) if debug else ''# hack to allow launching many instances at the same time
+        session_id = f'.session{os.getpid()}' if debug else ''
         if debug:
             print("Running in MH_MULTI debug mode.. Multiple app instances allowed.")
         
@@ -33,11 +33,27 @@ class MirrorhallApplication(Adw.Application):
         self.create_action('preferences', self.on_preferences_action)
         self.create_action('connect-manually', self.on_connect_manually_action, ['<primary>c'])
         self.rtsp_action = self.create_action('connect-rtsp', self.on_connect_rtsp_action, ['<primary>r'])
-        self.create_action('set-max-res', self.on_set_max_res_action)
         self.create_action('switch-role', lambda *_: self.props.active_window.switch_role_cb(None), ['<primary>x'])
-        if self.gnome_settings_available():
-            self.create_action('open-gnome-settings', self.on_open_gnome_display_settings_action, ['<primary>d'])
+        self.create_action('open-display-settings', self.open_display_settings, ['<primary>d'])
+        self.create_action('disconnect', lambda *_: self.disconnect_all(), ['<primary><shift>d'])
+        self.connect('shutdown', self._shutdown)
+        self.net_service.on_removed = self._removed
+        self.rtsp_action.set_enabled(self.dbus_service.backend == 'mutter'
+                                     and bool(gi.Repository.get_default().enumerate_versions('GstRtspServer')))
 
+    def _removed(self, device):
+        if self.dbus_service.is_streaming(device):
+            self.dbus_service.stop_stream(device.ips[0], device.port)
+            self.dbus_service.on_stopped()
+
+    def disconnect_all(self):
+        self.dbus_service.stop_all_streams()
+        if self.props.active_window:
+            self.dbus_service.on_stopped()
+
+    def _shutdown(self, app):
+        self.dbus_service.stop_all_streams()
+        self.net_service.close()
 
     def do_activate(self):
         win = self.props.active_window
@@ -48,24 +64,18 @@ class MirrorhallApplication(Adw.Application):
         self._update_resolutions(win.get_surface())
 
         settings = Gio.Settings.new("eu.nokun.MirrorHall")
-        if settings.get_boolean('first-run') == True:
+        if self.dbus_service.backend == 'mutter' and settings.get_boolean('first-run'):
             MhErrorDialogs(win).mutter_47_warning()
-            # settings.set_boolean('first-run', False)
-
-        self.inhibit(
-            None,
-            Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
-            'A virtual display might be active.'
-        )
+            settings.set_boolean('first-run', False)
 
     def on_about_action(self, widget, _):
         about = Adw.AboutWindow(transient_for=self.props.active_window,
                                 application_name='Mirror Hall',
                                 application_icon='eu.nokun.MirrorHall',
                                 developer_name='Raffaele T. (nokun)',
-                                version='0.1.1',
+                                version='0.2.0-alpha.2',
                                 developers=['Raffaele T. (nokun)'],
-                                website='https://nokun.eu',
+                                website='https://github.com/joshjarm/mirrorhall',
                                 copyright='© 2024 nokun.eu. Released under GNU GPL v3')
         about.present()
 
@@ -74,53 +84,54 @@ class MirrorhallApplication(Adw.Application):
         window.show()
 
 
-    def on_set_max_res_action(self, widget, _):
-        print('app.set_max_res action activated')
-
     def on_connect_manually_action(self, widget, _):
         def on_manual_connect(w):
             dialog.host_entry.remove_css_class("error")
             dialog.port_entry.remove_css_class("error")
+            dialog.resolution.remove_css_class("error")
+            dialog.refresh.remove_css_class("error")
 
             try:
                 port = int(dialog.port_entry.get_text())
-            except:
+            except ValueError:
                 dialog.port_entry.add_css_class("error")
                 return
 
-            c = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            c.settimeout(1)
+            if not 1 <= port <= 65535:
+                dialog.port_entry.add_css_class("error")
+                return
+            host = dialog.host_entry.get_text().strip()
             try:
-                host = dialog.host_entry.get_text()
-                # TODO: why does this not fail e.g. if host = ""?
+                if not host:
+                    raise OSError
                 ip = socket.gethostbyname(host)
-                c.connect((ip, port))
-                c.close()
-                # TODO: check if it's a mirrorhall device, negotiate, etc.
-            except:
-                print("Can't connect to host")
+            except OSError:
                 dialog.host_entry.add_css_class("error")
                 return
-
-            virtual_width = 1280
-            virtual_height = 720
-            target_id = '%s:%d'%(host,port)
-
-            device = MhNetworkDeviceData(target_id, host, port, [host], ['added manually'], 'screen-shared-symbolic', '??')
             try:
-                self.dbus_service.start_stream(device, virtual_width, virtual_height, False)
-            except Exception as e:
-                MhErrorDialogs(self.props.active_window).stream_error(e)
+                res = dialog.resolution.get_text().lower().replace('×', 'x').strip()
+                width, height = map(int, res.split("x"))
+                if not (200 <= width <= 8192 and 200 <= height <= 8192):
+                    raise ValueError
+            except ValueError:
+                dialog.resolution.add_css_class("error")
                 return
-
-            self.net_service.device_list[target_id] = device
-            self.props.active_window._glib_update_device_list()
-
-            print('Streaming on port %d'%port)
+            try:
+                value = dialog.refresh.get_text().strip()
+                hz = float(value.replace(',', '.')) if value else 0
+                if value and not 29.5 <= hz <= 1000:
+                    raise ValueError
+            except ValueError:
+                dialog.refresh.add_css_class("error")
+                return
+            device = MhNetworkDeviceData(host, host, port, [ip], [f'{width}x{height}'],
+                                         'computer', [CODEC], round(hz * 1000))
+            self.net_service.device_list[f'{ip}:{port}'] = device
+            dialog.parent_window.start_device(device)
             dialog.close()
 
         dialog = MhTeleportDialog(self.props.active_window, on_manual_connect)
-        dialog.show()
+        dialog.present()
 
 
     def on_connect_rtsp_action(self, widget, _):
@@ -245,31 +256,18 @@ class MirrorhallApplication(Adw.Application):
         dialog.set_titlebar(header_bar)
         dialog.show()
 
-    def gnome_settings_available(self):
-        try:
-            gio_app = Gio.AppInfo.create_from_commandline("gnome-control-center", None, Gio.AppInfoCreateFlags.NONE)
-            return True
-        except:
-            try:
-                # see if binary for g-c-c is available in host
-                subprocess.check_output(["flatpak-spawn", "--host", "gnome-control-center", "--version"])
-                return True
-            except:
-                return False
-    def on_open_gnome_display_settings_action(self, widget, _):
-        print("Opening GNOME Control Center, Display Settings")
-        try:
-            gio_app = Gio.AppInfo.create_from_commandline("gnome-control-center", None, Gio.AppInfoCreateFlags.NONE)
-            gio_app.launch([], None)
-        except:
-            # flatpak-spawn --host gnome-control-center display
-            try:
-                subprocess.Popen(["flatpak-spawn", "--host", "gnome-control-center", "display"])
-            except:
-                print("gnome-control-center not found")
+    def open_display_settings(self, *_):
+        plasma = 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
+        command = ['systemsettings', 'kcm_kscreen'] if plasma else ['gnome-control-center', 'display']
+        if shutil.which(command[0]):
+            subprocess.Popen(command)
+            return
+        where = 'System Settings → Display & Monitor' if plasma else 'Settings → Displays'
+        dialog = Adw.MessageDialog.new(self.props.active_window, 'Arrange displays',
+                                       f'Open {where} on the sender to position your virtual monitor.')
+        dialog.add_response('close', 'Close')
+        dialog.present()
 
-
-    # Adds an application action
     def create_action(self, name, callback, shortcuts=None):
         action = Gio.SimpleAction.new(name, None)
         action.connect("activate", callback)
@@ -278,27 +276,19 @@ class MirrorhallApplication(Adw.Application):
             self.set_accels_for_action(f"app.{name}", shortcuts)
         return action
 
-    # Update supported resolutions
-    # TODO: is this correct? embed better compatibility
     def _update_resolutions(self, surface):
-        display = Gdk.Display.get_default()
-        monitor = display.get_monitor_at_surface(surface)
-        scale_factor = monitor.get_scale_factor()
-        geometry = monitor.get_geometry()
-        x = geometry.width * scale_factor
-        y = geometry.height * scale_factor
+        monitor = surface.get_display().get_monitor_at_surface(surface)
+        if monitor is None:
+            return
+        self.net_service.set_resolutions(*monitor_mode(monitor))
 
-        self.net_service.set_resolutions([
-            "{}x{}".format(x,y),
-            "{}x{}".format(int(x*2/3),int(y*2/3)), # hardcoded lower-res scaled stream
-            "{}x{}".format(int(x/2),int(y/2)) # hardcoded half-res stream
-        ])
 
 # Application entry point
 def main(version):
     settings = Gio.Settings.new("eu.nokun.MirrorHall")
     # sink_port for now is randomly chosen between 6901 and 6999. yes, you can be unlucky.
-    if settings.get_int('sink-port') == 0:
+    sink_port = settings.get_int('sink-port')
+    if not sink_port:
         sink_port = 6901 + random.randint(0, 98)
 
     try:
@@ -307,14 +297,8 @@ def main(version):
         net_service.mdns_start_discover()
         print("mirrorhall: network backend loaded.")
     except Exception as e:
-        def on_activate(app):
-            dialog = MhErrorDialogs(None).backend_error(e)
-
-        app = Adw.Application.new('eu.nokun.MirrorHall', Gio.ApplicationFlags.FLAGS_NONE)
-        app.connect('activate', on_activate)
-        app.run()
+        print(f'Could not start MirrorHall: {e}', file=sys.stderr)
         return 1
-
 
     debug = os.getenv("MH_MULTI")
     app = MirrorhallApplication(net_service, dbus_service, sink_port, debug)

@@ -1,125 +1,155 @@
-'''
-Provides support layer for mDNS and device discoverability for on-network video streaming
-'''
+"""Discover MirrorHall receivers using the existing mDNS service."""
 
-from zeroconf import ServiceBrowser, Zeroconf, ServiceInfo, ServiceStateChange
-import random, string, socket, netifaces
+from dataclasses import dataclass
+from ipaddress import IPv4Address
+import socket
+import uuid
 
-# Exposes the device on the network, via mDNS
-class MirrorNetworkService:
-    def __init__(self, sink_port: int) -> None:
-        self.resolutions = ["1280x720"]
-        self.server = None
-        self.device_list = {}
-        random_nonce = "".join(random.choices(string.ascii_uppercase + string.ascii_lowercase + string.digits, k=4))
-        self.instance_name = self.get_hostname() + "-" + random_nonce
-        self.data = MhNetworkDeviceData(
-            name = self.get_hostname(),
-            hostname = self.instance_name,
-            port = sink_port,
-            ips = [],
-            resolutions = self.resolutions,
-            icon = "computer",
-            supported_codecs = ["mirrorhall-h264-udp"],
-        )
+import ifaddr
+from gi.repository import GLib
+from zeroconf import IPVersion, ServiceBrowser, ServiceInfo, ServiceStateChange, Zeroconf
 
-        self.zeroconf = Zeroconf()
+SERVICE = '_mhcast._tcp.local.'
+CODEC = 'mirrorhall-h264-udp'
 
-    # Announce this device via mDNS
-    def mdns_start_announce(self) -> None:
-        info = ServiceInfo(
-            "_mhcast._tcp.local.",
-            self.instance_name + "._mhcast._tcp.local.",
-            addresses=self.get_iface_ips(),
-            port=self.data.port,
-            properties={
-                "mhcast_name": self.data.name,
-                "mhcast_hostname": self.data.hostname,
-                "mhcast_resolutions": ",".join(self.data.resolutions),
-                "mhcast_supported_codecs": ",".join(self.data.supported_codecs),
-                "mhcast_version": "0.0.1-alpha",
-            },
-        )
-        self.zeroconf.register_service(info)
 
-    # Stop announcing mDNS
-    def mdns_stop_announce(self) -> None:
-        self.zeroconf.unregister_all_services()
+def monitor_mode(monitor):
+    """Return pixel dimensions and the nominal refresh in millihertz."""
+    geometry = monitor.get_geometry()
+    scale = monitor.get_scale() if hasattr(monitor, 'get_scale') else monitor.get_scale_factor()
+    width, height = round(geometry.width * scale), round(geometry.height * scale)
+    return [f'{width}x{height}'], monitor.get_refresh_rate()
 
-    # Start discovery on mDNS
-    def mdns_start_discover(self) -> None:
-        self.browser = ServiceBrowser(self.zeroconf, "_mhcast._tcp.local.", handlers=[self._on_service_state_change])
-    
-    # Stop discovery on mDNS
-    def mdns_stop_discover(self) -> None:
-        self.browser.cancel()
-        self.device_list = {}
 
-    def set_resolutions(self, resolutions) -> None:
-        self.data.resolutions = resolutions
-        print("Supported resolutions updated to ", resolutions)
-        # TODO: update service props dynamically if we're announcing it
-
-    # Handler for added and removed mDNS services
-    def _on_service_state_change(self, zeroconf, service_type, name, state_change):
-        if state_change is ServiceStateChange.Added:
-            info = zeroconf.get_service_info(service_type, name)
-            print("New service: " + name)
-            if info:
-                props = info.properties
-                if props:
-                    if b"mhcast_hostname" in props.keys():
-                        dname = props[b"mhcast_name"].decode("utf-8")
-                        hostname = info.server
-                        ips = info.parsed_addresses()
-                        port = info.port
-                        resolutions = props[b"mhcast_resolutions"].decode("utf-8").split(",")
-                        is_phone = resolutions[0].split("x")[0] < resolutions[0].split("x")[1]
-                        icon = "phone" if is_phone else "computer"
-                        supported_codecs = props[b"mhcast_supported_codecs"].decode("utf-8").split(",")
-                        self.device_list["%s:%s"%(hostname,port)] = MhNetworkDeviceData(dname, hostname, port, ips, resolutions, icon, supported_codecs)
-                        
-                        
-                        print("Resolved a new service: " + dname)
-                        print("  host: " + hostname + ":" + str(port) + " (" + str(ips) + ")")
-                        print("  addresses: " + str(info.parsed_addresses()))
-                        print("  properties: " + str(props))
-        elif state_change is ServiceStateChange.Removed:
-            print("Removed a service: " + name)
-            try:
-                # TODO: attempt to disconnect before removing?
-                del self.device_list[name]
-            except:
-                pass
-        else:
-            print("Unknown state change: " + str(state_change))
-
-    # Return the device name, or empty string if not set
-    def get_hostname(self) -> str:
-        return socket.gethostname()
-
-    # Return the IP address this device
-    def get_iface_ips(self) -> list:
-        ips = []
-        for iface in netifaces.interfaces():
-            if iface == "lo":
-                continue
-            iface_data = netifaces.ifaddresses(iface)
-            if netifaces.AF_INET in iface_data:
-                for addr in iface_data[netifaces.AF_INET]:
-                    if addr['addr'] != "127.0.0.1":
-                        ips.append(addr['addr'])
-        if len(ips) > 0:
-            return ips
-        raise Exception("No network interface found. Are you connected to a network?")
-
-# Represents a Mirror Hall device on the network
+@dataclass
 class MhNetworkDeviceData:
-    def __init__(self, name, hostname, port, ips, resolutions, icon, supported_codecs) -> None:
-        self.name = name
-        self.hostname = hostname
-        self.port = port
-        self.ips = ips
-        self.resolutions = resolutions
-        self.icon = icon
-        self.supported_codecs = supported_codecs
+    name: str
+    hostname: str
+    port: int
+    ips: list
+    resolutions: list
+    icon: str
+    supported_codecs: list
+    refresh_millihz: int = 0
+
+    @property
+    def dimensions(self):
+        width, height = self.resolutions[0].split('x')
+        return int(width), int(height)
+
+
+def parse_receiver(info):
+    def as_text(value):
+        return value.decode('utf-8', 'replace') if isinstance(value, bytes) else value
+
+    props = {as_text(k): as_text(v) for k, v in info.properties.items() if v}
+    ips = info.parsed_addresses(IPVersion.V4Only)
+    codecs = props.get('mhcast_supported_codecs', '').split(',')
+    if not ips or not info.port or CODEC not in codecs:
+        return None
+    resolutions = []
+    for value in props.get('mhcast_resolutions', '').split(','):
+        w, _, h = value.partition('x')
+        if (w.isdecimal() and h.isdecimal() and 200 <= int(w) <= 8192
+                and 200 <= int(h) <= 8192):
+            resolutions.append(value)
+    if not resolutions:
+        return None
+    rate = props.get('mhcast_refresh_millihz', '')
+    rate = int(rate) if rate.isdecimal() and 1000 <= int(rate) <= 1000000 else 0
+    device = MhNetworkDeviceData(props.get('mhcast_name') or info.server or ips[0], info.server,
+                                 info.port, ips, resolutions, 'computer', codecs, rate)
+    w, h = device.dimensions
+    if h > w:
+        device.icon = 'phone'
+    return device
+
+
+class MirrorNetworkService:
+    def __init__(self, sink_port):
+        self.device_list = {}
+        self.instance_name = 'mirrorhall-' + uuid.uuid4().hex[:12]
+        self.data = MhNetworkDeviceData(socket.gethostname(), self.instance_name, sink_port,
+                                        [], ['1280x720'], 'computer', [CODEC])
+        self.zeroconf = Zeroconf(ip_version=IPVersion.V4Only)
+        self.browser = None
+        self.announcement = None
+        self.on_removed = lambda device: None
+
+    def _info(self):
+        ips = [socket.inet_aton(ip) for ip in self.get_iface_ips()]
+        if not ips:
+            raise RuntimeError('Connect to a local network before receiving video.')
+        return ServiceInfo(
+            SERVICE, self.instance_name + '.' + SERVICE, addresses=ips, port=self.data.port,
+            server=self.instance_name + '.local.',
+            properties={
+                'mhcast_name': self.data.name,
+                'mhcast_hostname': self.data.hostname,
+                'mhcast_resolutions': ','.join(self.data.resolutions),
+                'mhcast_refresh_millihz': str(self.data.refresh_millihz),
+                'mhcast_supported_codecs': CODEC,
+                'mhcast_version': '0.2.0-alpha.2',
+            })
+
+    def mdns_start_announce(self):
+        info = self._info()
+        self.zeroconf.register_service(info)
+        self.announcement = info
+
+    def mdns_stop_announce(self):
+        if self.announcement:
+            self.zeroconf.unregister_service(self.announcement)
+            self.announcement = None
+
+    def mdns_start_discover(self):
+        if not self.browser:
+            self.browser = ServiceBrowser(self.zeroconf, SERVICE,
+                                          handlers=[self._on_service_state_change])
+
+    def mdns_stop_discover(self):
+        if self.browser:
+            self.browser.cancel()
+            self.browser = None
+        self.device_list.clear()
+
+    def close(self):
+        self.mdns_stop_discover()
+        self.mdns_stop_announce()
+        self.zeroconf.close()
+
+    def set_resolutions(self, resolutions, refresh_millihz=0):
+        if (resolutions, refresh_millihz) == (self.data.resolutions, self.data.refresh_millihz):
+            return
+        self.data.resolutions = resolutions
+        self.data.refresh_millihz = refresh_millihz
+        if self.announcement:
+            self.announcement = self._info()
+            self.zeroconf.update_service(self.announcement)
+
+    def _on_service_state_change(self, zeroconf, service_type, name, state_change):
+        if name == self.instance_name + '.' + SERVICE:
+            return
+        device = None
+        if state_change != ServiceStateChange.Removed:
+            info = zeroconf.get_service_info(service_type, name)
+            if not info:
+                return
+            device = parse_receiver(info)
+        GLib.idle_add(self._update, name, device)
+
+    def _update(self, name, device):
+        if self.browser:
+            previous = self.device_list.get(name)
+            if previous and (not device or previous.ips[0] != device.ips[0]
+                             or previous.port != device.port):
+                del self.device_list[name]
+                self.on_removed(previous)
+            if device:
+                self.device_list[name] = device
+        return False
+
+    @staticmethod
+    def get_iface_ips():
+        return [addr.ip for adapter in ifaddr.get_adapters() for addr in adapter.ips
+                if addr.is_IPv4 and not IPv4Address(addr.ip).is_loopback]

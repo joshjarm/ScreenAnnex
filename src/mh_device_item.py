@@ -23,7 +23,10 @@ class MhDeviceItem(Gtk.ToggleButton):
         if device:
             self.set_device_name(device.name)
             self.set_device_icon(device.icon)
-            self.set_device_info_1("{}".format(device.resolutions[0]))
+            info = device.resolutions[0]
+            if device.refresh_millihz:
+                info += f' · {device.refresh_millihz / 1000:.2f} Hz'
+            self.set_device_info_1(info)
         #self.set_device_info_2("{}:{}".format(device.hostname, device.port))
 
         self.set_active(False)

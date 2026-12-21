@@ -5,7 +5,7 @@ flatpak:
   variables:
     MANIFEST_PATH: "eu.nokun.MirrorHall.json"
     FLATPAK_MODULE: "mirrorhall"
-    RUNTIME_REPO: "https://nightly.gnome.org/gnome-nightly.flatpakrepo"
+    RUNTIME_REPO: "https://flathub.org/repo/flathub.flatpakrepo"
     BUNDLE: "eu.nokun.MirrorHall.dev.x86_64.flatpak"
     APP_ID: "eu.nokun.MirrorHall"
   artifacts:
@@ -17,7 +17,7 @@ flatpak@aarch64:
   variables:
     MANIFEST_PATH: "eu.nokun.MirrorHall.json"
     FLATPAK_MODULE: "mirrorhall"
-    RUNTIME_REPO: "https://nightly.gnome.org/gnome-nightly.flatpakrepo"
+    RUNTIME_REPO: "https://flathub.org/repo/flathub.flatpakrepo"
     BUNDLE: "eu.nokun.MirrorHall.dev.aarch64.flatpak"
     APP_ID: "eu.nokun.MirrorHall"
 

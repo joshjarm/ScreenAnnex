@@ -1,83 +1,137 @@
-# Mirror Hall CLI frontend
+"""CLI for desktop capture, streaming and local diagnostics."""
 
-import argparse, sys, gi
+import argparse
+import signal
+import socket
+import sys
+
+import gi
 gi.require_version('Gst', '1.0')
-gi.require_version('Gio', '2.0')
-from gi.repository import Gst, GLib, Gio
+from gi.repository import Gio, GLib, Gst
 
-from .libcast import MhNetworkDeviceData, MirrorNetworkService
+from .libcast import CODEC, MhNetworkDeviceData, MirrorNetworkService, monitor_mode
 from .libmirror import MirrorService
 from .libpipeline import PipelineService
+from .libportal import CAST, DESKTOP, ROOT, HELPER
 
-# Entry point of CLI frontend
+
 def run(version):
-    print('Mirrorhall CLI - version %s' % version)
-    print('Tip: run with GST_DEBUG=3 for debugging output\n')
-    parser = argparse.ArgumentParser(description='Mirrorhall CLI')
-    parser.add_argument('command', type=str, help='Command to run')
-    parser.add_argument('args', type=str, nargs='*', help='Arguments to pass to command')
+    parser = argparse.ArgumentParser(prog='mirrorhall', description=f'MirrorHall {version}')
+    commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('doctor', help='Show capture and playback capabilities')
+    commands.add_parser('help')
+    for command in ('cast', 'make-mirror', 'sink'):
+        sub = commands.add_parser(command)
+        if command == 'cast':
+            sub.add_argument('host')
+        if command != 'make-mirror':
+            sub.add_argument('port', type=int)
+        if command == 'sink':
+            sub.add_argument('mode', nargs='?', choices=['print'])
+        else:
+            sub.add_argument('width', type=int, nargs='?', default=1920)
+            sub.add_argument('height', type=int, nargs='?', default=1080)
+            sub.add_argument('--refresh', type=int, metavar='HZ')
+        sub.add_argument('--seconds', type=int, help='Stop automatically after this many seconds')
     args = parser.parse_args()
-    if args.command == 'cast':
-        if len(args.args) < 2:
-            print('The command `mirrorhall cast` requires at least two arguments: [host] [port].')
-            print('Please run `mirrorhall help` for more information.')
-            return
-        cast(args.args[0], int(args.args[1]), int(args.args[2]) if len(args.args) > 2 else 1280, int(args.args[3]) if len(args.args) > 3 else 720)
-    elif args.command == 'make-mirror':
-        make_mirror(int(args.args[0]) if len(args.args) > 0 else 800, int(args.args[1]) if len(args.args) > 1 else 480)
-    elif args.command == 'sink':
-        if len(args.args) < 2:
-            print('The command `mirrorhall sink` requires at least one arguments: [port].')
-            print('Please run `mirrorhall help` for more information.')
-            return
-        sink(int(args.args[0]), len(args.args) > 1 and args.args[1] == 'print')
-    else:
-        print('Usage: mirrorhall [command] [args]\n')
+    if args.command == 'help':
+        parser.print_help()
+        return 0
+    if not 1 <= getattr(args, 'port', 1) <= 65535:
+        parser.error('Port must be between 1 and 65535.')
+    if getattr(args, 'refresh', None) is not None and not 30 <= args.refresh <= 144:
+        parser.error('Refresh must be between 30 and 144 Hz.')
+    if getattr(args, 'seconds', None) is not None and args.seconds < 1:
+        parser.error('Duration must be positive.')
+    try:
+        if args.command == 'doctor':
+            return doctor()
+        return stream(args)
+    except (GLib.Error, RuntimeError, ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
 
-        print('mirrorhall cast [ip] [port] [width?] [height?]')
-        print(' -> creates virtual screen and streams it to ip:port\n')
 
-        print('mirrorhall make-mirror [width] [height]')
-        print(' -> creates virtual screen and outputs PipeWire handle\n')
+def doctor():
+    service = MirrorService()
+    print('Capture backend:', service.backend)
+    print(Gst.version_string())
+    for name in ('pipewiresrc', 'nvh264enc', 'nvh264dec', 'vah264enc', 'vah264dec',
+                 'x264enc', 'openh264enc', 'avdec_h264', 'gtk4paintablesink'):
+        print(name, 'registered' if Gst.ElementFactory.find(name) else 'unavailable')
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    props, = bus.call_sync(DESKTOP, ROOT, 'org.freedesktop.DBus.Properties',
+                           'GetAll', GLib.Variant('(s)', (CAST,)), None,
+                           Gio.DBusCallFlags.NONE, 5000, None).unpack()
+    print('Portal:', props)
+    names, = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                           'org.freedesktop.DBus', 'ListActivatableNames', None, None,
+                           Gio.DBusCallFlags.NONE, 5000, None).unpack()
+    print('Plasma helper installed:', HELPER in names)
+    return 0
 
-        print('mirrorhall sink [port] [print?]')
-        print(' -> starts accepting virtual streams on [port]. If `print` is given,')
-        print('    returns the GStreamer pipeline needed to build a MirrorHall sink.')
 
-# Casts to the specified host and port 
-def cast(host: str, port: int, width=1280, height=720):
-    print("Casting to %s:%d" % (host, port))
-    print("Resolution: %dx%d" % (width, height))
-    print("Press Ctrl+C to stop\n")
-
-    target_id = '%s:%d'%(host,port)
-    device = MhNetworkDeviceData(target_id, host, port, host, [], '', '')
-    dbus_service = MirrorService()
-    dbus_service.start_stream(device, width, height)
+def stream(args):
     loop = GLib.MainLoop()
-    loop.run()
+    service = MirrorService()
+    status = 0
+    net = pipeline = None
 
-# Creates a virtual Mutter display for the given resolution
-def make_mirror(width = 1280, height = 720):
-    print("Creating virtual screen with resolution %dx%d" % (width, height))
-    print("Press Ctrl+C to destroy\n")
+    def fail(error):
+        nonlocal status
+        status = 1
+        print(error, file=sys.stderr)
+        loop.quit()
 
-    dbus_service = MirrorService()
-    dbus_service.start_stream(None, None, None, True)
-    loop = GLib.MainLoop()
-    loop.run()
+    def message(bus, msg):
+        if msg.type == Gst.MessageType.ERROR:
+            fail(msg.parse_error()[0])
+        elif msg.type == Gst.MessageType.EOS:
+            loop.quit()
 
-# Starts a GStreamer video sink for the given port in a new window
-def sink(port: int, dry=False):
-    print("Sink started on port %d - press Ctrl+C to stop" % port)
-
-    net_service = MirrorNetworkService(port)
-    net_service.mdns_start_announce()
-    pipeline_desc = PipelineService().create_sink_pipeline_description(port) + ' ! autovideosink'
-    print("Tip: You can use this command to replicate the pipeline outside of Mirror Hall.\n")
-    print("$ gst-launch-1.0 %s" % pipeline_desc)
-    if not dry:
-        pipeline = Gst.parse_bin_from_description(pipeline_desc, True)
-        pipeline.set_state(Gst.State.PLAYING)
-        loop = GLib.MainLoop()
+    service.on_error = fail
+    service.on_stopped = loop.quit
+    service.on_lower_rate = lambda session, fps: print(
+        f'Capture limit {fps:g} FPS. Check display settings.')
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGINT, loop.quit)
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
+    if args.seconds:
+        GLib.timeout_add_seconds(args.seconds, loop.quit)
+    try:
+        if args.command == 'sink':
+            desc = PipelineService().create_sink_pipeline_description(args.port) + ' ! autovideosink'
+            print('gst-launch-1.0', desc)
+            if args.mode == 'print':
+                return 0
+            net = MirrorNetworkService(args.port)
+            gi.require_version('Gtk', '4.0')
+            gi.require_version('Gdk', '4.0')
+            from gi.repository import Gtk, Gdk
+            if Gtk.init_check():
+                monitors = Gdk.Display.get_default().get_monitors()
+                if monitors.get_n_items():
+                    net.set_resolutions(*monitor_mode(monitors.get_item(0)))
+            net.mdns_start_announce()
+            pipeline = Gst.parse_launch(desc)
+            pipeline.get_bus().add_signal_watch()
+            pipeline.get_bus().connect('message', message)
+            if pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+                raise RuntimeError('Receiver failed to start.')
+        else:
+            device = None
+            if args.command == 'cast':
+                print('Sending unencrypted video. Use a trusted LAN only.')
+                ip = socket.gethostbyname(args.host)
+                device = MhNetworkDeviceData(args.host, args.host, args.port, [ip],
+                                             [f'{args.width}x{args.height}'], 'computer', [CODEC])
+            service.start_stream(device, args.width, args.height, dry=device is None,
+                                 refresh=args.refresh)
         loop.run()
+    finally:
+        service.stop_all_streams()
+        if pipeline is not None:
+            pipeline.set_state(Gst.State.NULL)
+            pipeline.get_bus().remove_signal_watch()
+        if net:
+            net.close()
+    return status

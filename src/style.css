@@ -46,19 +46,11 @@
 }
 
 .mirror-widget {
-    outline: 1px solid black;
-    border-radius: 12px;
     background-color: black;
 }
 
-.mirror-widget:hover {
-    background-color: black;
-    outline: 5px solid #333;
-    outline-offset: -5px;
-}
-.mirror-widget:active {
-    outline: 5px solid @blue_5;
-    outline-offset: -5px;
+.padded-view .mirror-widget {
+    border-radius: 12px;
 }
 
 

@@ -1,100 +1,87 @@
-'''
-GStreamer video player widget
-'''
-# TODO: decouple widget (GstPipelineViewer(pipeline)) from pipeline and negotiation logic!
+"""Receiver widget and its complete GStreamer pipeline."""
 
-from gi.repository import Gst, Gtk, Adw, Gio
 import gi
-
 gi.require_version('Gst', '1.0')
+gi.require_version('Gtk', '4.0')
+from gi.repository import Gst, Gtk, GLib
+from time import monotonic
+
 from .libpipeline import PipelineService
 from .mh_error_dialogs import MhErrorDialogs
 
+
 class GstMirrorWidget(Gtk.Box):
-    def __init__(self, port_sink, parent_window, capture_input=False):
-        super(GstMirrorWidget, self).__init__()
-        self.connect('realize', self._on_realize)
-        self.connect('destroy', self._on_destroy)
-        self.port_sink = port_sink
+    def __init__(self, port_sink, parent_window):
+        super().__init__(hexpand=True, vexpand=True)
         self.parent_window = parent_window
-        self.capture_input = capture_input
-        self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
-        self.set_tooltip_text("Click to toggle fullscreen")
+        service = PipelineService()
+        media = service.create_sink_pipeline(port_sink)
+        sink = Gst.ElementFactory.make(service.find_sink(), 'sink')
+        if not sink:
+            raise RuntimeError('Could not initialize the video sink.')
+        self.pipeline = Gst.Pipeline.new(None)
+        self.pipeline.add(media)
+        self.pipeline.add(sink)
+        if not media.link(sink):
+            raise RuntimeError('Could not connect the decoder to the video sink.')
+        if sink.find_property('paintable'):
+            widget = Gtk.Picture.new_for_paintable(sink.props.paintable)
+            widget.set_content_fit(Gtk.ContentFit.CONTAIN)
+        else:
+            widget = sink.props.widget
+        widget.set_hexpand(True)
+        widget.set_vexpand(True)
+        widget.add_css_class('mirror-widget')
+        self.append(widget)
+        self.timer = 0
+        bus = self.pipeline.get_bus()
+        bus.add_signal_watch()
+        self.handler = bus.connect('message', self._message)
+        if self.pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+            self.stop()
+            raise RuntimeError('Could not start video reception. Check the port and decoder.')
+        self.last_time, self.last_count = monotonic(), 0
+        self.last_lost = self.last_pushed = 0
+        if self.pipeline.get_by_name('decoded'):
+            self.timer = GLib.timeout_add_seconds(2, self._stats)
 
-    def _on_realize(self, _):
-        def _on_message(bus, message):
-            print("GstMirrorWidget: message received: %s (type %s)" %
-                  (message, message.type))
-            if message.type == Gst.MessageType.EOS:
-                self._bin.set_state(Gst.State.NULL)
-                self._bin = None
-            elif message.type == Gst.MessageType.ERROR:
-                self._bin.set_state(Gst.State.NULL)
-                err, debug = message.parse_error()
-                print('Error: %s' % err, debug)
-                self._bin = None
-            return True
-
-        try:
-            self._bin = PipelineService().create_sink_pipeline(self.port_sink)
-            # self._bin = Gst.parse_bin_from_description('rtspsrc location="rtsp://localhost:8554/live" latency=0 buffer-mode=auto ! parsebin ! queue ! decodebin ', True)
-            pipeline = Gst.Pipeline()
-            pipeline.get_bus().connect('message', _on_message)
-            gtksink = pipeline.get_factory().make(PipelineService().find_sink(), "sink")
-            pipeline.add(self._bin)
-            pipeline.add(gtksink)
-            # Link the pipeline to the sink that will display the video.
-            self._bin.link(gtksink)
-
-            try:
-                widget = gtksink.props.widget
-                gtksink.props.widget.show()
-            except:
-                paintable = gtksink.props.paintable
-                widget = Gtk.Picture.new_for_paintable(paintable)
-            widget.set_size_request(300, 300)
-            widget.set_hexpand(True)
-            widget.set_vexpand(True)
-            
-            widget.add_css_class("mirror-widget")
-
-            # connect to input event handlers via event controller
-            if self.capture_input:
-                gesture = [
-                    ( Gtk.GestureClick, ['pressed', 'released'], self.handle_input_event ),
-                    ( Gtk.GestureSwipe, ['swipe'], self.handle_input_event ),
-                    ( Gtk.GestureDrag, ['drag-begin', 'drag-update', 'drag-end'], self.handle_input_event ),
-                    ( Gtk.GestureLongPress, ['pressed'], self.handle_input_event ),
-                    ( Gtk.GesturePan, ['pan'], self.handle_input_event ),
-                    ( Gtk.GestureRotate, ['angle-changed'], self.handle_input_event ),
-                    ( Gtk.GestureStylus, ['down', 'up', 'motion'], self.handle_input_event ),
-                    ( Gtk.GestureZoom, ['scale-changed'], self.handle_input_event ),
-                ]
-
-                for g in gesture:
-                    gesture = g[0]()
-                    for e in g[1]:
-                        gesture.connect(e, g[2])
-                    widget.add_controller(gesture)
-
-
-            self.prepend(widget)
-            widget.show()
-            # Start the video
-            pipeline.set_state(Gst.State.PLAYING)
-        
-        except Exception as e:
-            print("GstMirrorWidget: error creating pipeline: %s" % e)
-            MhErrorDialogs(self.parent_window).pipeline_error(e)
-
-    def handle_input_event(self, gesture, a, b, c = None, d = None):
-        print("GstMirrorWidget: input event: %s %s %s %s %s." % (gesture, a, b, c, d))
+    def _stats(self):
+        count = self.pipeline.get_by_name('decoded').props.stats.get_value('num-buffers')
+        now = monotonic()
+        fps = (count - self.last_count) / (now - self.last_time)
+        self.last_time, self.last_count = now, count
+        jitter = self.pipeline.get_by_name('jitter')
+        network = ''
+        if jitter:
+            stats = jitter.props.stats
+            lost = stats.get_value('num-lost')
+            pushed = stats.get_value('num-pushed')
+            missing = lost - self.last_lost
+            received = pushed - self.last_pushed
+            self.last_lost, self.last_pushed = lost, pushed
+            if missing or received:
+                network = f'{missing} of {missing + received} RTP packets lost'
+                if missing and not fps:
+                    network += ' · Try a lower sender bitrate'
+            else:
+                network = 'No new video packets'
+        self.parent_window.update_receiver_status(fps, network)
         return True
 
-    # Kills the open pipeline when the player widget is destroyed.
-    def _on_destroy(self, widget):
-        print("GstMirrorWidget: destroying widget")
-        self._bin.set_state(Gst.State.NULL)
-        self._bin = None
+    def _message(self, bus, message):
+        if message.type in (Gst.MessageType.ERROR, Gst.MessageType.EOS):
+            self.parent_window.switch_role_cb(None)
+            if message.type == Gst.MessageType.ERROR:
+                error, debug = message.parse_error()
+                print(debug)
+                MhErrorDialogs(self.parent_window).pipeline_error(error.message)
 
-
+    def stop(self):
+        if self.pipeline:
+            if self.timer:
+                GLib.source_remove(self.timer)
+            bus = self.pipeline.get_bus()
+            bus.disconnect(self.handler)
+            bus.remove_signal_watch()
+            self.pipeline.set_state(Gst.State.NULL)
+            self.pipeline = None
