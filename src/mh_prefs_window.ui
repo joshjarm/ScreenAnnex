@@ -50,7 +50,7 @@
                                         <items>
                                             <item translatable="yes">Automatic</item>
                                             <item>GNOME Mutter</item>
-                                            <item>Desktop portal (Plasma)</item>
+                                            <item>Desktop portal (Plasma and compatible desktops)</item>
                                         </items>
                                     </object>
                                 </property>
@@ -136,7 +136,7 @@
                 <child>
                     <object class="AdwPreferencesGroup" id="prefs_group_playback">
                         <property name="title" translatable="true">Playback</property>
-                        <property name="description" translatable="true">Everything concerning Mirror Mode, aka receiving from another device.</property>
+                        <property name="description" translatable="true">Choose how this computer decodes and displays incoming video.</property>
 
                         <child>
                             <object class="AdwSwitchRow" id="pref_force_software_decode">

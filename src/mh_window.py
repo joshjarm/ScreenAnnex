@@ -95,10 +95,10 @@ class ScreenAnnexWindow(Adw.ApplicationWindow):
             return
         rate = round(limit)
         reason = (f'The virtual monitor or capture for {device.name} is limited to '
-                  f'{limit:g} FPS. Check Display Settings or the Plasma helper.')
+                  f'{limit:g} FPS. Check your display settings.')
         if rate >= 30:
             reason += (f' You can reconnect at {rate} Hz and {rate} FPS while keeping '
-                       f'{device.resolutions[0]}. Plasma may ask you to approve sharing again.')
+                       f'{device.resolutions[0]}. Your desktop may ask you to approve sharing again.')
         dialog = Adw.MessageDialog.new(
             self, 'Capture refresh is limited', reason)
         dialog.add_response('keep', 'Keep streaming')

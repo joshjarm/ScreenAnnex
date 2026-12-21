@@ -1,6 +1,7 @@
 """CLI for desktop capture, streaming and local diagnostics."""
 
 import argparse
+import os
 import signal
 import socket
 import sys
@@ -10,9 +11,9 @@ gi.require_version('Gst', '1.0')
 from gi.repository import Gio, GLib, Gst
 
 from .libcast import CODEC, MhNetworkDeviceData, MirrorNetworkService, monitor_mode
-from .libmirror import MirrorService
-from .libpipeline import PipelineService
-from .libportal import CAST, DESKTOP, ROOT, HELPER
+from .libmirror import MUTTER, MirrorService
+from .libpipeline import PipelineService, encoder_options
+from .libportal import CAST, DESKTOP, ROOT, HELPER, source_options
 
 
 def run(version):
@@ -54,20 +55,46 @@ def run(version):
 
 def doctor():
     service = MirrorService()
-    print('Capture backend:', service.backend)
+    print('Desktop:', os.getenv('XDG_CURRENT_DESKTOP') or 'unknown')
     print(Gst.version_string())
-    for name in ('pipewiresrc', 'nvh264enc', 'nvh264dec', 'vah264enc', 'vah264dec',
-                 'x264enc', 'openh264enc', 'avdec_h264', 'gtk4paintablesink'):
-        print(name, 'registered' if Gst.ElementFactory.find(name) else 'unavailable')
-    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
-    props, = bus.call_sync(DESKTOP, ROOT, 'org.freedesktop.DBus.Properties',
-                           'GetAll', GLib.Variant('(s)', (CAST,)), None,
-                           Gio.DBusCallFlags.NONE, 5000, None).unpack()
-    print('Portal:', props)
-    names, = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
-                           'org.freedesktop.DBus', 'ListActivatableNames', None, None,
-                           Gio.DBusCallFlags.NONE, 5000, None).unpack()
-    print('Plasma helper installed:', HELPER in names)
+    media = service.pipeline_service
+    try:
+        print('Receiver plugins:', media.find_decoder(), 'and', media.find_sink())
+    except RuntimeError as exc:
+        print('Receiver:', exc)
+
+    print('Sender capture backend:', service.backend)
+    print('PipeWire source:', 'registered' if Gst.ElementFactory.find('pipewiresrc') else 'unavailable')
+    encoders = [name for name in encoder_options(10000, 60, 'fast', True)
+                if Gst.ElementFactory.find(name)]
+    print('Registered H.264 encoders:', ', '.join(encoders) or 'none')
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        if service.backend == 'mutter':
+            owned, = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                                   'org.freedesktop.DBus', 'NameHasOwner',
+                                   GLib.Variant('(s)', (MUTTER,)), None,
+                                   Gio.DBusCallFlags.NONE, 5000, None).unpack()
+            print('Mutter ScreenCast service running:', owned)
+        else:
+            props, = bus.call_sync(DESKTOP, ROOT, 'org.freedesktop.DBus.Properties',
+                                   'GetAll', GLib.Variant('(s)', (CAST,)), None,
+                                   Gio.DBusCallFlags.NONE, 5000, None).unpack()
+            source_options(props)
+            print('Portal advertises a virtual monitor with an embedded pointer.')
+    except (GLib.Error, RuntimeError) as exc:
+        print('Sender capture unavailable:', exc)
+        print('Receiving video does not require desktop capture.')
+        return 0
+
+    if service.backend == 'portal' and 'kde' in os.getenv('XDG_CURRENT_DESKTOP', '').lower().split(':'):
+        try:
+            names, = bus.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus',
+                                   'org.freedesktop.DBus', 'ListActivatableNames', None, None,
+                                   Gio.DBusCallFlags.NONE, 5000, None).unpack()
+            print('Optional Plasma helper installed:', HELPER in names)
+        except GLib.Error as exc:
+            print('Could not check the optional Plasma helper:', exc)
     return 0
 
 

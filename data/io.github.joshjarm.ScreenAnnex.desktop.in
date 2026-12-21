@@ -6,5 +6,5 @@ Exec=screenannex
 Icon=io.github.joshjarm.ScreenAnnex
 Terminal=false
 Type=Application
-Categories=AudioVideo;Video;Utility;RemoteAccess;
+Categories=Network;RemoteAccess;
 StartupNotify=true

@@ -5,6 +5,7 @@ import sys
 from unittest.mock import Mock, patch
 
 os.environ['GSETTINGS_BACKEND'] = 'memory'
+os.environ['XDG_CURRENT_DESKTOP'] = 'KDE'
 from gi.repository import GLib, Gio
 
 Gio.resources_register(Gio.Resource.load('/app/share/screenannex/screenannex.gresource'))

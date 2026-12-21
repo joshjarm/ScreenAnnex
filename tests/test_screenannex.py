@@ -1,5 +1,6 @@
 """Offline regression tests. Uses no real display, portal or network."""
 
+import io
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ os.environ['GSETTINGS_BACKEND'] = 'memory'
 
 import plasma_helper as helper
 from src.libcast import SERVICE, ServiceInfo, MirrorNetworkService, monitor_mode, parse_receiver
+from src.mh_cli import doctor
 from src.libmirror import backend_name, Gst, MirrorService
 from src.libpipeline import capture_source, encoder_options, recommended_bitrate
 from src.libportal import PortalCapture, GLib, Gio, source_options
@@ -81,10 +83,46 @@ class CaptureTests(unittest.TestCase):
                                GLib.Variant('(ua{sv})', (status, data)), method)
 
     def test_backend_selection(self):
-        for desktop, expected in [('KDE', 'portal'), ('ubuntu:GNOME', 'mutter')]:
+        for desktop, expected in [('KDE', 'portal'), ('ubuntu:GNOME', 'mutter'), ('sway', 'portal')]:
             with patch.dict(os.environ, XDG_CURRENT_DESKTOP=desktop):
                 self.assertEqual(backend_name('auto'), expected)
                 self.assertEqual(backend_name('portal'), 'portal')
+
+    @patch('src.mh_cli.Gio.bus_get_sync')
+    def test_doctor_keeps_receiver_results_without_virtual_monitors(self, bus):
+        bus.return_value.call_sync.return_value.unpack.return_value = (
+            {'AvailableSourceTypes': 3, 'AvailableCursorModes': 7},)
+        with patch.dict(os.environ, XDG_CURRENT_DESKTOP='sway'), patch('sys.stdout', new=io.StringIO()) as out:
+            self.assertEqual(doctor(), 0)
+        self.assertIn('Receiver plugins:', out.getvalue())
+        self.assertIn('Sender capture unavailable', out.getvalue())
+        self.assertNotIn('helper installed', out.getvalue())
+
+    @patch('src.mh_cli.Gio.bus_get_sync')
+    def test_doctor_mutter_does_not_require_the_portal(self, bus):
+        bus.return_value.call_sync.return_value.unpack.return_value = (True,)
+        with patch.dict(os.environ, XDG_CURRENT_DESKTOP='ubuntu:GNOME'), patch('sys.stdout', new=io.StringIO()) as out:
+            self.assertEqual(doctor(), 0)
+        self.assertIn('Mutter ScreenCast service running: True', out.getvalue())
+        self.assertEqual(bus.return_value.call_sync.call_count, 1)
+
+    def test_other_portals_skip_the_plasma_helper(self):
+        self.capture.session = '/test'
+        props = {'source_type': GLib.Variant('u', 4), 'mapping_id': GLib.Variant('s', 'other-output')}
+        self.respond('Start', {'streams': GLib.Variant('a(ua{sv})', [(72, props)])})
+        self.ended.assert_not_called()
+        self.bus.call.assert_not_called()
+        self.bus.call_with_unix_fd_list.assert_called_once()
+
+    def test_plasma_calls_the_screenannex_helper(self):
+        self.capture.session = '/test'
+        self.capture.mode = (1920, 1080, 144000)
+        props = {'source_type': GLib.Variant('u', 4), 'mapping_id': GLib.Variant('s', HelperTests.display)}
+        self.respond('Start', {'streams': GLib.Variant('a(ua{sv})', [(72, props)])})
+        self.ended.assert_not_called()
+        args = self.bus.call.call_args.args
+        self.assertEqual(args[:4], (helper.BUS, helper.PATH, helper.BUS + '1', 'SetVirtualMode'))
+        self.assertEqual(args[4].unpack(), (HelperTests.display, *self.capture.mode))
 
     def test_virtual_source_and_cursor_required(self):
         for sources, cursors in [(3, 7), (7, 1), (0, 0)]:

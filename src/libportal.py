@@ -23,8 +23,8 @@ def token():
 
 def source_options(properties):
     if not properties.get('AvailableSourceTypes', 0) & VIRTUAL:
-        raise RuntimeError('This desktop cannot create virtual monitors. '
-                           'Use Plasma Wayland with xdg-desktop-portal-kde.')
+        raise RuntimeError('The desktop portal does not advertise virtual monitors. '
+                           'On Plasma, check the Wayland session and xdg-desktop-portal-kde.')
     if not properties.get('AvailableCursorModes', 0) & EMBEDDED:
         raise RuntimeError('The desktop cannot include the pointer in this stream.')
     return {'types': GLib.Variant('u', VIRTUAL),
@@ -105,7 +105,7 @@ class PortalCapture:
         self.pending = None
         code, data = parameters.unpack()
         if code:
-            self.ended(None if code == 1 else f'Plasma declined {method}.')
+            self.ended(None if code == 1 else f'The desktop portal declined {method}.')
             return
         try:
             if method == 'CreateSession':
@@ -122,7 +122,7 @@ class PortalCapture:
                     raise RuntimeError('Only a new virtual monitor can be shared.')
                 self.serial = props.get('pipewire-serial') or None
                 self.output = props.get('mapping_id', '')
-                if self.output:
+                if self.output.startswith('Virtual-virtual-xdp-kde-'):
                     bus.call(HELPER, HELPER_PATH, HELPER + '1', 'SetVirtualMode',
                              GLib.Variant('(suuu)', (self.output, *self.mode)),
                              GLib.VariantType.new('(uuu)'), FLAGS, 8000,

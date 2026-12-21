@@ -266,12 +266,18 @@ class ScreenAnnexApplication(Adw.Application):
         dialog.show()
 
     def open_display_settings(self, *_):
-        plasma = 'KDE' in os.environ.get('XDG_CURRENT_DESKTOP', '').split(':')
-        command = ['systemsettings', 'kcm_kscreen'] if plasma else ['gnome-control-center', 'display']
-        if shutil.which(command[0]):
+        desktops = os.environ.get('XDG_CURRENT_DESKTOP', '').lower().split(':')
+        command = None
+        where = 'your desktop’s display settings'
+        if 'kde' in desktops:
+            command = ['systemsettings', 'kcm_kscreen']
+            where = 'System Settings → Display & Monitor'
+        elif 'gnome' in desktops:
+            command = ['gnome-control-center', 'display']
+            where = 'Settings → Displays'
+        if command and shutil.which(command[0]):
             subprocess.Popen(command)
             return
-        where = 'System Settings → Display & Monitor' if plasma else 'Settings → Displays'
         dialog = Adw.MessageDialog.new(self.props.active_window, 'Arrange displays',
                                        f'Open {where} on the sender to position your virtual monitor.')
         dialog.add_response('close', 'Close')
