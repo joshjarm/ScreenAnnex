@@ -4,8 +4,8 @@ loopback interface. Requires explicit approval in Plasma. No video is saved.
 import sys
 from time import monotonic
 
-from mirrorhall.libmirror import MirrorService, GLib, Gst
-from mirrorhall.libcast import MhNetworkDeviceData, CODEC
+from screenannex.libmirror import MirrorService, GLib, Gst
+from screenannex.libcast import MhNetworkDeviceData, CODEC
 
 width, height = map(int, sys.argv[1:])
 service = MirrorService()

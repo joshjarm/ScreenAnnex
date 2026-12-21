@@ -52,7 +52,7 @@ def encoder_options(kbps, fps, preset, zerolatency):
 class PipelineService:
     def __init__(self):
         Gst.init(None)
-        self.gsettings = Gio.Settings.new('eu.nokun.MirrorHall')
+        self.gsettings = Gio.Settings.new('io.github.joshjarm.ScreenAnnex')
 
     def find_decoder(self):
         candidates = SOFTWARE_DECODERS

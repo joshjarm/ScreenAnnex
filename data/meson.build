@@ -1,6 +1,6 @@
 desktop_file = i18n.merge_file(
-        input: 'eu.nokun.MirrorHall.desktop.in',
-       output: 'eu.nokun.MirrorHall.desktop',
+        input: 'io.github.joshjarm.ScreenAnnex.desktop.in',
+       output: 'io.github.joshjarm.ScreenAnnex.desktop',
          type: 'desktop',
        po_dir: '../po',
       install: true,
@@ -13,8 +13,8 @@ if desktop_utils.found()
 endif
 
 appstream_file = i18n.merge_file(
-        input: 'eu.nokun.MirrorHall.appdata.xml.in',
-       output: 'eu.nokun.MirrorHall.appdata.xml',
+        input: 'io.github.joshjarm.ScreenAnnex.appdata.xml.in',
+       output: 'io.github.joshjarm.ScreenAnnex.appdata.xml',
        po_dir: '../po',
       install: true,
   install_dir: join_paths(get_option('datadir'), 'appdata')
@@ -25,7 +25,7 @@ if appstream_util.found()
   test('Validate appstream file', appstream_util, args: ['validate', appstream_file])
 endif
 
-install_data('eu.nokun.MirrorHall.gschema.xml',
+install_data('io.github.joshjarm.ScreenAnnex.gschema.xml',
   install_dir: join_paths(get_option('datadir'), 'glib-2.0/schemas')
 )
 

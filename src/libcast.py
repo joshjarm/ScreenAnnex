@@ -1,4 +1,4 @@
-"""Discover MirrorHall receivers using the existing mDNS service."""
+"""Discover ScreenAnnex receivers using the existing mDNS service."""
 
 from dataclasses import dataclass
 from ipaddress import IPv4Address
@@ -9,6 +9,7 @@ import ifaddr
 from gi.repository import GLib
 from zeroconf import IPVersion, ServiceBrowser, ServiceInfo, ServiceStateChange, Zeroconf
 
+# Keep the discovery service, TXT keys and codec identifier compatible with Mirror Hall.
 SERVICE = '_mhcast._tcp.local.'
 CODEC = 'mirrorhall-h264-udp'
 
@@ -68,7 +69,7 @@ def parse_receiver(info):
 class MirrorNetworkService:
     def __init__(self, sink_port):
         self.device_list = {}
-        self.instance_name = 'mirrorhall-' + uuid.uuid4().hex[:12]
+        self.instance_name = 'screenannex-' + uuid.uuid4().hex[:12]
         self.data = MhNetworkDeviceData(socket.gethostname(), self.instance_name, sink_port,
                                         [], ['1280x720'], 'computer', [CODEC])
         self.zeroconf = Zeroconf(ip_version=IPVersion.V4Only)
@@ -89,7 +90,7 @@ class MirrorNetworkService:
                 'mhcast_resolutions': ','.join(self.data.resolutions),
                 'mhcast_refresh_millihz': str(self.data.refresh_millihz),
                 'mhcast_supported_codecs': CODEC,
-                'mhcast_version': '0.2.0-alpha.2',
+                'mhcast_version': '0.2.0-alpha.3',
             })
 
     def mdns_start_announce(self):

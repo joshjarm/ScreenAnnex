@@ -16,7 +16,7 @@ from .libportal import CAST, DESKTOP, ROOT, HELPER
 
 
 def run(version):
-    parser = argparse.ArgumentParser(prog='mirrorhall', description=f'MirrorHall {version}')
+    parser = argparse.ArgumentParser(prog='screenannex', description=f'ScreenAnnex {version}')
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('doctor', help='Show capture and playback capabilities')
     commands.add_parser('help')

@@ -1,5 +1,5 @@
 '''
-Entry point of the Mirror Hall application
+Entry point of the ScreenAnnex application
 '''
 import sys, subprocess, socket, gi, random, os, shutil
 
@@ -7,7 +7,7 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Adw', '1')
 
 from gi.repository import Gtk, Gio, Adw
-from .mh_window import MirrorhallWindow
+from .mh_window import ScreenAnnexWindow
 from .mh_prefs_window import MhPreferencesWindow
 from .mh_error_dialogs import MhErrorDialogs
 from .mh_teleport_dialog import MhTeleportDialog
@@ -15,16 +15,17 @@ from .libcast import CODEC, MirrorNetworkService, MhNetworkDeviceData, monitor_m
 from .libmirror import MirrorService
 
 # Main application singleton
-class MirrorhallApplication(Adw.Application):
-    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, debug):
+class ScreenAnnexApplication(Adw.Application):
+    def __init__(self, net_service: MirrorNetworkService, dbus_service: MirrorService, sink_port: int, debug, version):
         session_id = f'.session{os.getpid()}' if debug else ''
         if debug:
             print("Running in MH_MULTI debug mode.. Multiple app instances allowed.")
         
-        super().__init__(application_id='eu.nokun.MirrorHall' + str(session_id),
+        super().__init__(application_id='io.github.joshjarm.ScreenAnnex' + str(session_id),
                          flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         
         self.rtsp_server_endpoint = None
+        self.version = version
         self.net_service = net_service
         self.dbus_service = dbus_service
         self.sink_port = sink_port
@@ -59,25 +60,33 @@ class MirrorhallApplication(Adw.Application):
         win = self.props.active_window
         
         if not win:
-            win = MirrorhallWindow(net_service=self.net_service, dbus_service=self.dbus_service, sink_port=self.sink_port, application=self)
+            win = ScreenAnnexWindow(net_service=self.net_service, dbus_service=self.dbus_service, sink_port=self.sink_port, application=self)
         win.present()
         self._update_resolutions(win.get_surface())
 
-        settings = Gio.Settings.new("eu.nokun.MirrorHall")
+        settings = Gio.Settings.new("io.github.joshjarm.ScreenAnnex")
         if self.dbus_service.backend == 'mutter' and settings.get_boolean('first-run'):
             MhErrorDialogs(win).mutter_47_warning()
             settings.set_boolean('first-run', False)
 
     def on_about_action(self, widget, _):
-        about = Adw.AboutWindow(transient_for=self.props.active_window,
-                                application_name='Mirror Hall',
-                                application_icon='eu.nokun.MirrorHall',
-                                developer_name='Raffaele T. (nokun)',
-                                version='0.2.0-alpha.2',
-                                developers=['Raffaele T. (nokun)'],
-                                website='https://github.com/joshjarm/mirrorhall',
-                                copyright='© 2024 nokun.eu. Released under GNU GPL v3')
-        about.present()
+        project = 'https://github.com/joshjarm/ScreenAnnex'
+        about = Adw.AboutDialog(
+            application_name='ScreenAnnex',
+            application_icon='io.github.joshjarm.ScreenAnnex',
+            developer_name='joshjarm',
+            version=self.version,
+            comments='Extend your Linux desktop onto a second computer. '
+                     'Video is unencrypted. Use a trusted local network.',
+            developers=['joshjarm', 'Raffaele T. (nokun) — original Mirror Hall'],
+            artists=['Tobias Bernard — application icon'],
+            website=project,
+            issue_url=project + '/issues',
+            license_type=Gtk.License.GPL_3_0,
+            copyright='© 2024 nokun.eu',
+        )
+        about.add_link('Original Mirror Hall project', 'https://gitlab.gnome.org/r/mirrorhall')
+        about.present(self.props.active_window)
 
     def on_preferences_action(self, widget, _):
         window = MhPreferencesWindow(transient_for=self.props.active_window)
@@ -285,7 +294,7 @@ class MirrorhallApplication(Adw.Application):
 
 # Application entry point
 def main(version):
-    settings = Gio.Settings.new("eu.nokun.MirrorHall")
+    settings = Gio.Settings.new("io.github.joshjarm.ScreenAnnex")
     # sink_port for now is randomly chosen between 6901 and 6999. yes, you can be unlucky.
     sink_port = settings.get_int('sink-port')
     if not sink_port:
@@ -295,11 +304,11 @@ def main(version):
         net_service = MirrorNetworkService(sink_port)
         dbus_service = MirrorService()
         net_service.mdns_start_discover()
-        print("mirrorhall: network backend loaded.")
+        print("screenannex: network backend loaded.")
     except Exception as e:
-        print(f'Could not start MirrorHall: {e}', file=sys.stderr)
+        print(f'Could not start ScreenAnnex: {e}', file=sys.stderr)
         return 1
 
     debug = os.getenv("MH_MULTI")
-    app = MirrorhallApplication(net_service, dbus_service, sink_port, debug)
+    app = ScreenAnnexApplication(net_service, dbus_service, sink_port, debug, version)
     return app.run(sys.argv)

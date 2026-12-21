@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
-name=io.github.joshjarm.MirrorHall.Plasma
-target="$HOME/.local/libexec/mirrorhall/plasma_helper.py"
+name=io.github.joshjarm.ScreenAnnex.Plasma
+target="$HOME/.local/libexec/screenannex/plasma_helper.py"
 services="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services"
 if [ "${1:-}" = --uninstall ]; then
     rm -f "$services/$name.service" "$target"

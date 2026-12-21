@@ -2,8 +2,8 @@
 <interface>
   <requires lib="gtk" version="4.0"/>
   <requires lib="Adw" version="1.0"/>
-  <template class="MirrorhallWindow" parent="AdwApplicationWindow">
-    <property name="title">Mirror Hall</property>
+  <template class="ScreenAnnexWindow" parent="AdwApplicationWindow">
+    <property name="title">ScreenAnnex</property>
     <property name="default-width">600</property>
     <property name="default-height">510</property>
     <child>
@@ -211,7 +211,7 @@
         <attribute name="action">win.show-help-overlay</attribute>
       </item>
       <item>
-        <attribute name="label" translatable="yes">_About MirrorHall</attribute>
+        <attribute name="label" translatable="yes">_About ScreenAnnex</attribute>
         <attribute name="action">app.about</attribute>
       </item>
     </section>

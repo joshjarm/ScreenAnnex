@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<schemalist gettext-domain="mirrorhall">
-	<schema id="eu.nokun.MirrorHall" path="/eu/nokun/MirrorHall/">
+<schemalist gettext-domain="screenannex">
+	<schema id="io.github.joshjarm.ScreenAnnex" path="/io/github/joshjarm/ScreenAnnex/">
 		<key name="first-run" type="b">
 			<default>true</default>
 		</key>

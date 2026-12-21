@@ -1,5 +1,5 @@
-project('mirrorhall',
-          version: '0.2.0-alpha.2',
+project('screenannex',
+          version: '0.2.0-alpha.3',
     meson_version: '>= 0.62.0',
   default_options: [ 'warning_level=2', 'werror=false', ],
 )

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Optional Plasma user-session service. Only MirrorHall virtual outputs."""
+"""Optional Plasma user-session service. Only ScreenAnnex virtual outputs."""
 
 import json
 import re
@@ -8,8 +8,8 @@ from uuid import UUID
 
 from gi.repository import Gio, GLib
 
-BUS = 'io.github.joshjarm.MirrorHall.Plasma'
-PATH = '/io/github/joshjarm/MirrorHall/Plasma'
+BUS = 'io.github.joshjarm.ScreenAnnex.Plasma'
+PATH = '/io/github/joshjarm/ScreenAnnex/Plasma'
 INTERFACE = f'''<node><interface name="{BUS}1">
   <method name="SetVirtualMode">
     <arg type="s" direction="in" name="output"/>
@@ -32,7 +32,7 @@ def read_output(name, expected_id=None):
     outputs = json.loads(doctor('-j'))['outputs']
     matches = [o for o in outputs if o['name'] == name and o.get('enabled', True) and o['connected']]
     if len(matches) != 1:
-        raise ValueError('Cannot identify one active MirrorHall output.')
+        raise ValueError('Cannot identify one active ScreenAnnex output.')
     output = matches[0]
     if not isinstance(output['id'], int) or expected_id not in (None, output['id']):
         raise ValueError('Display configuration changed.')
@@ -46,7 +46,7 @@ def output_uuid(name):
     keys = [fields[3] for line in snapshot.splitlines()
             if len(fields := line.split()) == 4 and fields[0] == 'Output:' and fields[2] == name]
     if len(keys) != 1 or not UUID(keys[0]).int:
-        raise ValueError('MirrorHall output has no unique UUID.')
+        raise ValueError('ScreenAnnex output has no unique UUID.')
     return keys[0]
 
 
@@ -55,7 +55,7 @@ def mode_values(mode):
 
 
 def set_mode(name, width, height, millihz):
-    if not re.fullmatch(r'Virtual-virtual-xdp-kde-eu\.nokun\.MirrorHall(-[0-9]+)?', name):
+    if not re.fullmatch(r'Virtual-virtual-xdp-kde-io\.github\.joshjarm\.ScreenAnnex(-[0-9]+)?', name):
         raise ValueError('Refusing to modify another display.')
     if not (200 <= width <= 8192 and 200 <= height <= 8192 and 29500 <= millihz <= 144500):
         raise ValueError('Unsupported virtual monitor mode.')

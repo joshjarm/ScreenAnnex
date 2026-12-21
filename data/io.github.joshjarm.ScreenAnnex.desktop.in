@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=ScreenAnnex
+Comment=Extend your Linux desktop onto a second computer
+Keywords=display;monitor;screen;extend;Wayland;Plasma;
+Exec=screenannex
+Icon=io.github.joshjarm.ScreenAnnex
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Utility;RemoteAccess;
+StartupNotify=true

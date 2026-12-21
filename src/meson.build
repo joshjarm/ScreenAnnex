@@ -1,9 +1,9 @@
 pkgdatadir = join_paths(get_option('prefix'), get_option('datadir'), meson.project_name())
-moduledir = join_paths(pkgdatadir, 'mirrorhall')
+moduledir = join_paths(pkgdatadir, 'screenannex')
 gnome = import('gnome')
 
-gnome.compile_resources('mirrorhall',
-  'mirrorhall.gresource.xml',
+gnome.compile_resources('screenannex',
+  'screenannex.gresource.xml',
   gresource_bundle: true,
   install: true,
   install_dir: pkgdatadir,
@@ -18,15 +18,15 @@ conf.set('localedir', join_paths(get_option('prefix'), get_option('localedir')))
 conf.set('pkgdatadir', pkgdatadir)
 
 configure_file(
-  input: 'mirrorhall.in',
-  output: 'mirrorhall',
+  input: 'screenannex.in',
+  output: 'screenannex',
   configuration: conf,
   install: true,
   install_dir: get_option('bindir'),
   install_mode: 'r-xr-xr-x'
 )
 
-mirrorhall_sources = [
+screenannex_sources = [
   '__init__.py',
   'libcast.py',
   'libmirror.py',
@@ -42,4 +42,4 @@ mirrorhall_sources = [
   'mh_window.py',
 ]
 
-install_data(mirrorhall_sources, install_dir: moduledir)
+install_data(screenannex_sources, install_dir: moduledir)

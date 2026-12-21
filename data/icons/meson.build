@@ -1,4 +1,4 @@
-application_id = 'eu.nokun.MirrorHall'
+application_id = 'io.github.joshjarm.ScreenAnnex'
 
 scalable_dir = join_paths('hicolor', 'scalable', 'apps')
 install_data(

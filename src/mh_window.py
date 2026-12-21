@@ -1,5 +1,5 @@
 '''
-The main Mirror Hall window
+The main ScreenAnnex window
 '''
 
 import gi
@@ -14,9 +14,9 @@ from .libmirror import MirrorService
 from .mh_player import GstMirrorWidget
 from .mh_error_dialogs import MhErrorDialogs
 
-@Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_window.ui')
-class MirrorhallWindow(Adw.ApplicationWindow):
-    __gtype_name__ = 'MirrorhallWindow'
+@Gtk.Template(resource_path='/io/github/joshjarm/ScreenAnnex/mh_window.ui')
+class ScreenAnnexWindow(Adw.ApplicationWindow):
+    __gtype_name__ = 'ScreenAnnexWindow'
     sink_port = None
     set_prefer_dark_mode = None
 

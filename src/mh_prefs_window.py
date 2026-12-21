@@ -3,7 +3,7 @@ from gi.repository import Adw, Gtk, Gio, GObject
 
 gi.require_version("Adw", "1")
 
-@Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_prefs_window.ui')
+@Gtk.Template(resource_path='/io/github/joshjarm/ScreenAnnex/mh_prefs_window.ui')
 class MhPreferencesWindow(Adw.PreferencesWindow):
     __gtype_name__ = 'MhPreferencesWindow'
 
@@ -34,7 +34,7 @@ class MhPreferencesWindow(Adw.PreferencesWindow):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        self.gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
+        self.gsettings = Gio.Settings.new("io.github.joshjarm.ScreenAnnex")
 
         self.pref_entries = [
             ('force-encode-pipeline', self.pref_force_encode_pipeline),

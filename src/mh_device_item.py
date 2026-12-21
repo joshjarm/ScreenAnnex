@@ -6,7 +6,7 @@ from gi.repository import Adw
 from gi.repository import Gtk
 
 
-@Gtk.Template(resource_path='/eu/nokun/MirrorHall/mh_device_item.ui')
+@Gtk.Template(resource_path='/io/github/joshjarm/ScreenAnnex/mh_device_item.ui')
 class MhDeviceItem(Gtk.ToggleButton):
     __gtype_name__ = 'MhDeviceItem'
 

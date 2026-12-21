@@ -3,7 +3,7 @@ import os
 import time
 
 os.environ['GSETTINGS_BACKEND'] = 'memory'
-from mirrorhall.libpipeline import Gst, PipelineService, recommended_bitrate
+from screenannex.libpipeline import Gst, PipelineService, recommended_bitrate
 
 
 def run():

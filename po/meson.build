@@ -1,1 +1,1 @@
-i18n.gettext('mirrorhall', preset: 'glib')
+i18n.gettext('screenannex', preset: 'glib')

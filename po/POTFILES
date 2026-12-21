@@ -1,6 +1,6 @@
-data/eu.nokun.MirrorHall.desktop.in
-data/eu.nokun.MirrorHall.appdata.xml.in
-data/eu.nokun.MirrorHall.gschema.xml
+data/io.github.joshjarm.ScreenAnnex.desktop.in
+data/io.github.joshjarm.ScreenAnnex.appdata.xml.in
+data/io.github.joshjarm.ScreenAnnex.gschema.xml
 src/mh_application.py
 src/mh_prefs_window.py
 src/mh_prefs_window.ui

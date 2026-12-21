@@ -4,8 +4,8 @@ import socket
 from time import monotonic, sleep
 from unittest.mock import patch
 
-from mirrorhall import libcast
-from mirrorhall.libcast import GLib, MirrorNetworkService, Zeroconf
+from screenannex import libcast
+from screenannex.libcast import GLib, MirrorNetworkService, Zeroconf
 
 
 def wait_until(predicate):

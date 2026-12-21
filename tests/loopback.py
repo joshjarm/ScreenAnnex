@@ -8,7 +8,7 @@ import os
 import time
 
 os.environ['GSETTINGS_BACKEND'] = 'memory'
-from mirrorhall.libpipeline import PipelineService, Gst
+from screenannex.libpipeline import PipelineService, Gst
 
 
 def check_bus(pipeline):

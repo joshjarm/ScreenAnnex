@@ -1,23 +1,23 @@
 {
-    "app-id": "eu.nokun.MirrorHall",
+    "app-id": "io.github.joshjarm.ScreenAnnex",
     "runtime": "org.gnome.Platform",
     "runtime-version": "51",
     "sdk": "org.gnome.Sdk",
-    "command": "mirrorhall",
+    "command": "screenannex",
     "finish-args": [
         "--share=network",
         "--device=dri",
         "--socket=wayland",
         "--socket=fallback-x11",
         "--share=ipc",
-        "--talk-name=io.github.joshjarm.MirrorHall.Plasma",
+        "--talk-name=io.github.joshjarm.ScreenAnnex.Plasma",
         "--talk-name=org.gnome.Mutter.ScreenCast",
         "--filesystem=xdg-run/pipewire-0"
     ],
     "modules": [
         "python3-requirements.json",
         {
-            "name": "mirrorhall",
+            "name": "screenannex",
             "builddir": true,
             "buildsystem": "meson",
             "sources": [

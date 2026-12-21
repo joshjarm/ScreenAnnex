@@ -21,7 +21,7 @@ from src.libportal import PortalCapture, GLib, Gio, source_options
 
 
 class HelperTests(unittest.TestCase):
-    display = 'Virtual-virtual-xdp-kde-eu.nokun.MirrorHall'
+    display = 'Virtual-virtual-xdp-kde-io.github.joshjarm.ScreenAnnex'
     uuid = '3d4e511f-97be-42b7-a1fe-52c733dd8055'
 
     def snapshot(self, selected, custom=True):
@@ -45,6 +45,7 @@ class HelperTests(unittest.TestCase):
     def test_wrong_output_or_rate_never_runs_a_command(self):
         with patch.object(helper, 'doctor') as doctor:
             for name, rate in [('DP-1', 144000), ('Virtual-other', 60000),
+                               ('Virtual-virtual-xdp-kde-eu.nokun.MirrorHall', 60000),
                                (self.display + '.disable', 60000), (self.display, 244000)]:
                 with self.assertRaises(ValueError):
                     helper.set_mode(name, 1920, 1080, rate)

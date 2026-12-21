@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<component type="desktop">
-  <id>eu.nokun.MirrorHall</id>
-  <launchable type="desktop-id">eu.nokun.MirrorHall.desktop</launchable>
-  <name translatable="no">Mirror Hall</name>
-  <developer_name translatable="no">Raffaele T.</developer_name>
-  <url type="homepage">https://github.com/joshjarm/mirrorhall</url>
-  <url type="bugtracker">https://github.com/joshjarm/mirrorhall/issues</url>
-  <summary>Use Linux devices as second screens</summary>
+<component type="desktop-application">
+  <id>io.github.joshjarm.ScreenAnnex</id>
+  <launchable type="desktop-id">io.github.joshjarm.ScreenAnnex.desktop</launchable>
+  <name translatable="no">ScreenAnnex</name>
+  <developer id="io.github.joshjarm">
+    <name translatable="no">joshjarm</name>
+  </developer>
+  <url type="homepage">https://github.com/joshjarm/ScreenAnnex</url>
+  <url type="bugtracker">https://github.com/joshjarm/ScreenAnnex/issues</url>
+  <summary>Extend your Linux desktop onto another computer</summary>
   <description>
     <p>
       Extend your Plasma Wayland desktop onto another Linux computer. Drag
       windows across screens and use your usual mouse and keyboard.
     </p>
     <p>
-      Mirror Hall requests a virtual monitor through the desktop portal
+      ScreenAnnex requests a virtual monitor through the desktop portal
       on Plasma and uses Mutter on GNOME. The optional Plasma helper sets
       the virtual monitor resolution and refresh rate.
     </p>
@@ -70,6 +72,13 @@
     <display_length compare="ge">360</display_length>
   </requires>
   <releases>
+    <release version="0.2.0-alpha.3" date="2026-12-20" type="development">
+      <description>
+        <p>ScreenAnnex now installs alongside Mirror Hall with separate settings
+        and a dedicated Plasma helper. Diagnostics report playback and desktop
+        capture capabilities separately.</p>
+      </description>
+    </release>
     <release version="0.2.0-alpha.2" date="2026-12-20" type="development">
       <description>
         <p>Plasma virtual displays, improved handling of variable capture rates,
@@ -92,12 +101,8 @@
   </releases>
   <screenshots>
     <screenshot type="default">
-      <image>https://gitlab.gnome.org/r/mirrorhall/-/raw/master/data/screenshots/stream.png</image>
-      <caption>Main view showing available devices</caption>
-    </screenshot>
-    <screenshot>
-      <image>https://gitlab.gnome.org/r/mirrorhall/-/raw/master/data/screenshots/mirror.png</image>
-      <caption>Mirror view displaying another device's screen</caption>
+      <image>https://raw.githubusercontent.com/joshjarm/ScreenAnnex/main/data/screenshots/displays.png</image>
+      <caption>Choose a nearby display by its resolution and refresh rate</caption>
     </screenshot>
   </screenshots>
 </component>

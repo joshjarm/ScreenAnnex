@@ -7,16 +7,14 @@ from gi.repository import Gio, Adw, Gtk
 
 class MhErrorDialogs:
     mutter_warning = """
-<span size="large" weight="800">⚠️ Disclaimer</span>
+<span size="large" weight="800">Experimental GNOME capture</span>
 
-Mirror Hall uses a GNOME API which is still experimental, and has been found to crash some versions of GNOME including the latest 47.x.
+Creating a virtual monitor can crash some versions of GNOME 47. Save your work before sending video.
 
-This is <a href="https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/4148">an upstream bug</a>, and we do not recommend using Mirror Hall in production contexts until a fix is found.
-
-This bug appeared later than GNOME 46, when this app was initially released. Apologies for the inconvenience.
+See the <a href="https://gitlab.gnome.org/GNOME/mutter/-/merge_requests/4148">Mutter issue</a> for details.
 """
 
-    gsettings = Gio.Settings.new("eu.nokun.MirrorHall")
+    gsettings = Gio.Settings.new("io.github.joshjarm.ScreenAnnex")
 
     def __init__(self, parent_window):
         self.parent_window = parent_window
@@ -29,7 +27,7 @@ This bug appeared later than GNOME 46, when this app was initially released. Apo
     def pipeline_error(self, error):
         self.stream_error(error)
 
-    # Warn Mutter users about Mirror Hall crashing GNOME 47.x
+    # Warn Mutter users about ScreenAnnex crashing GNOME 47.x
     def mutter_47_warning(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         box.set_vexpand(True)

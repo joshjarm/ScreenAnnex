@@ -7,11 +7,11 @@ from unittest.mock import Mock, patch
 os.environ['GSETTINGS_BACKEND'] = 'memory'
 from gi.repository import GLib, Gio
 
-Gio.resources_register(Gio.Resource.load('/app/share/mirrorhall/mirrorhall.gresource'))
-from mirrorhall.mh_application import MirrorhallApplication, MhPreferencesWindow, MirrorService
-from mirrorhall.mh_teleport_dialog import MhTeleportDialog
-from mirrorhall.libpipeline import Gst
-from mirrorhall.libmirror import Session
+Gio.resources_register(Gio.Resource.load('/app/share/screenannex/screenannex.gresource'))
+from screenannex.mh_application import ScreenAnnexApplication, MhPreferencesWindow, MirrorService
+from screenannex.mh_teleport_dialog import MhTeleportDialog
+from screenannex.libpipeline import Gst
+from screenannex.libmirror import Session
 from gi.repository import Adw, Gtk
 
 
@@ -84,10 +84,18 @@ def check():
     net.get_iface_ips.return_value = ['127.0.0.1']
     net.data.resolutions = ['1280x720']
     net.data.refresh_millihz = 60000
-    app = MirrorhallApplication(net, service, 0, False)
+    app = ScreenAnnexApplication(net, service, 0, False, 'test-version')
     app.register()
     app.activate()
     window = app.props.active_window
+    assert window.get_title() == 'ScreenAnnex'
+    app.activate_action('about', None)
+    about = window.get_visible_dialog()
+    assert isinstance(about, Adw.AboutDialog)
+    assert about.get_version() == 'test-version'
+    assert about.get_application_icon() == app.get_application_id()
+    assert about.get_issue_url() == 'https://github.com/joshjarm/ScreenAnnex/issues'
+    about.force_close()
     check_manual(app, window, service)
     prefs = MhPreferencesWindow(transient_for=window)
     prefs.pref_framerate.props.value = 120

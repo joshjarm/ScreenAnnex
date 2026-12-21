@@ -3,24 +3,24 @@ include: 'https://gitlab.gnome.org/GNOME/citemplates/raw/master/flatpak/flatpak_
 flatpak:
   extends: '.flatpak'
   variables:
-    MANIFEST_PATH: "eu.nokun.MirrorHall.json"
-    FLATPAK_MODULE: "mirrorhall"
+    MANIFEST_PATH: "io.github.joshjarm.ScreenAnnex.json"
+    FLATPAK_MODULE: "screenannex"
     RUNTIME_REPO: "https://flathub.org/repo/flathub.flatpakrepo"
-    BUNDLE: "eu.nokun.MirrorHall.dev.x86_64.flatpak"
-    APP_ID: "eu.nokun.MirrorHall"
+    BUNDLE: "io.github.joshjarm.ScreenAnnex.dev.x86_64.flatpak"
+    APP_ID: "io.github.joshjarm.ScreenAnnex"
   artifacts:
     paths:
-      - "eu.nokun.MirrorHall.dev.x86_64.flatpak"
+      - "io.github.joshjarm.ScreenAnnex.dev.x86_64.flatpak"
 
 flatpak@aarch64:
   extends: '.flatpak@aarch64'
   variables:
-    MANIFEST_PATH: "eu.nokun.MirrorHall.json"
-    FLATPAK_MODULE: "mirrorhall"
+    MANIFEST_PATH: "io.github.joshjarm.ScreenAnnex.json"
+    FLATPAK_MODULE: "screenannex"
     RUNTIME_REPO: "https://flathub.org/repo/flathub.flatpakrepo"
-    BUNDLE: "eu.nokun.MirrorHall.dev.aarch64.flatpak"
-    APP_ID: "eu.nokun.MirrorHall"
+    BUNDLE: "io.github.joshjarm.ScreenAnnex.dev.aarch64.flatpak"
+    APP_ID: "io.github.joshjarm.ScreenAnnex"
 
   artifacts:
     paths:
-      - "eu.nokun.MirrorHall.dev.aarch64.flatpak"
+      - "io.github.joshjarm.ScreenAnnex.dev.aarch64.flatpak"

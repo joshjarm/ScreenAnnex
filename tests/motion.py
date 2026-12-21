@@ -1,4 +1,4 @@
-"""Display a moving frame counter only on a new MirrorHall virtual output."""
+"""Display a moving frame counter only on a new ScreenAnnex virtual output."""
 
 import time
 
@@ -7,11 +7,11 @@ gi.require_version('Gtk', '4.0')
 gi.require_version('Gdk', '4.0')
 from gi.repository import Gdk, Gtk, GLib
 
-NAME = 'Virtual-virtual-xdp-kde-eu.nokun.MirrorHall'
+NAME = 'Virtual-virtual-xdp-kde-io.github.joshjarm.ScreenAnnex'
 loop = GLib.MainLoop()
 monitors = Gdk.Display.get_default().get_monitors()
 existing = set(monitors)
-window = Gtk.Window(title="MirrorHall refresh test", focusable=False)
+window = Gtk.Window(title="ScreenAnnex refresh test", focusable=False)
 window.set_decorated(False)
 label = Gtk.Label()
 window.set_child(label)
@@ -25,7 +25,7 @@ def tick(widget, clock, monitor):
         loop.quit()
         return False
     count += 1
-    widget.set_markup(f'<span size="48000">MirrorHall   {count:05}</span>')
+    widget.set_markup(f'<span size="48000">ScreenAnnex   {count:05}</span>')
     widget.set_margin_start(2 * abs(200 - count % 400))
     if count % 240 == 0:
         print(f'Output {monitor.get_refresh_rate()/1000:g} Hz, '
